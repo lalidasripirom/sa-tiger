@@ -43,17 +43,16 @@
   let filter = 'all', fav = new Set(DB.get(DB.K.fav, []));
   function pic(d, sc) { return d.photos[0] ? `<img class="photo" src="${esc(d.photos[0])}" alt="${esc(d.name)}" loading="lazy">` : SASticker.mock(d, { size: { shape: 'round', w: 50, h: 50 }, store: st, scene: sc || scene(d) }); }
   const TILE = [['round', 'ทรงกลม'], ['heart', 'หัวใจ'], ['oval', 'วงรี'], ['square', 'สี่เหลี่ยมจัตุรัส']];
-  const tiles = d => TILE.map(([sh, t]) => { const a = sizesOf(d).filter(s => s.shape === sh), s = a.find(s => s.w === 50) || a[0]; return s ? `<button class="tile" data-choose="${esc(d.code)}" data-isize="${esc(s.id)}" aria-label="${esc(d.name)} ${t}">${SASticker.render(d, { size: s, store: st }).svg}<span>${t}</span></button>` : ''; }).join('');
+  const tiles = (d, out) => TILE.map(([sh, t]) => { const a = sizesOf(d).filter(s => s.shape === sh), s = a.find(s => s.w === 50) || a[0]; return s ? `<div class="tl"><button class="tile" data-choose="${esc(d.code)}" data-isize="${esc(s.id)}" aria-label="${esc(d.name)} ${t}">${SASticker.render(d, { size: s, store: st }).svg}<span>${t}</span></button><button class="btn" data-add="${esc(d.code)}" data-isize="${esc(s.id)}" aria-label="${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'} ${esc(d.name)} ${t}" ${out || SAPrice.packPrice(st, d, s.id, firstQty) == null ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button></div>` : ''; }).join('');
   function drawGrid() {
     $('#filters').innerHTML = [['all', 'ทั้งหมด'], ...cols.filter(c => c.chip !== false).map(c => [c.id, c.name]), ['fav', `ที่ชอบ (${[...fav].filter(byCode).length})`]].map(([id, t]) => `<button data-filter="${esc(id)}" ${press(id === filter)}>${esc(t)}</button>`).join('');
     const list = designs.filter(d => filter === 'all' || (filter === 'fav' ? fav.has(d.code) : d.col === filter));
     $('#grid').innerHTML = list.map(d => {
       const p = minPrice(d), ss = sizesOf(d), o = ss.filter(s => s.shape !== 'rect').sort((a, b) => a.w - b.w), shapes = [['round', 'กลม'], ['heart', 'หัวใจ'], ['oval', 'วงรี'], ['square', 'สี่เหลี่ยม']].filter(x => o.some(s => s.shape === x[0])).map(x => x[1]), q = ss.filter(s => s.shape === 'rect'), out = d.stock != null && d.stock !== '' && d.stock < firstQty;
-      return `<article class="card">${d.photos[0] ? `<button class="pic" data-choose="${esc(d.code)}" aria-label="เลือกลาย ${esc(d.name)}">${pic(d)}</button>` : ''}<div class="tiles">${tiles(d)}</div>
+      return `<article class="card">${d.photos[0] ? `<button class="pic" data-choose="${esc(d.code)}" aria-label="เลือกลาย ${esc(d.name)}">${pic(d)}</button>` : ''}<div class="tiles">${tiles(d, out)}</div>
       <div class="ct"><div><h3>${esc(d.name)}</h3><p class="code">${esc(d.code)}</p></div><button class="ib fav" data-fav="${esc(d.code)}" ${press(fav.has(d.code))} aria-label="บันทึก ${esc(d.name)} เป็นที่ชอบ"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11Z"/></svg></button></div>
       <p class="fine">${shapes.join(' ')}${o.length ? ` ${o[0].w / 10}–${o.at(-1).w / 10} ซม.` : ''}${q.length ? `${o.length ? ' และ' : ''}แบบยาว ${q.length} ขนาด` : ''}</p>
-      <p class="pr">${isFinite(p) ? `เริ่ม <b>${baht(p)}</b>` : 'ยังไม่ตั้งราคา'}</p>
-      <div class="act"><button class="btn" data-add="${esc(d.code)}" ${out || !isFinite(p) ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button></div></article>`;
+      <p class="pr">${isFinite(p) ? `เริ่ม <b>${baht(p)}</b>` : 'ยังไม่ตั้งราคา'}</p></article>`;
     }).join('') || `<div class="empty"><p>${filter === 'fav' ? 'ยังไม่มีลายที่บันทึกไว้ แตะรูปหัวใจบนลายที่ชอบได้เลย' : 'ยังไม่มีลายในคอลเลกชันนี้'}</p><button class="btn line" data-filter="all">ดูลายทั้งหมด</button></div>`;
   }
 
@@ -485,7 +484,7 @@
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
     if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select); }
-    if (d.add) { const x = byCode(d.add); choose(x); }
+    if (d.add) { const x = byCode(d.add); choose(x, d.isize); }
     if (d.addnow) { dlg.close(); addReady(byCode(d.addnow), d.isize); }
     if (d.pick) pick(d.pick, false);
     if (d.choose) choose(byCode(d.choose), d.isize);

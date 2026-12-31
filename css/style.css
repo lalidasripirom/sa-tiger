@@ -70,13 +70,14 @@ button{cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px}
 .card{display:flex;flex-direction:column;position:relative}
 .tiles{display:grid;grid-template-columns:1fr 1fr;padding:14px 10px 10px;border-radius:10px;background:#E3C8A2}
-.tile{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:8px;border:0;padding:10px 8px;border-radius:10px;background:none;font-size:15px;font-weight:500}.tile .sticker{width:min(100%,150px);filter:drop-shadow(0 2px 2px #0004);transition:transform .18s ease-out}
+.tl{display:grid;grid-template-rows:1fr auto;justify-items:center;padding:0 6px 14px}.card .tl .btn{width:100%;max-width:160px;padding:6px 8px;font-size:15px}
+.tile{width:100%;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:8px;border:0;padding:10px 8px;border-radius:10px;background:none;font-size:15px;font-weight:500}.tile .sticker{width:min(100%,150px);filter:drop-shadow(0 2px 2px #0004);transition:transform .18s ease-out}
 @media(hover:hover){.tile:hover .sticker{transform:scale(1.06) rotate(-3deg)}.tile:hover span{text-decoration:underline;text-underline-offset:4px}}
 .card .pic{margin-bottom:10px;border:0;padding:0;background:none;display:block;width:100%;border-radius:6px;overflow:hidden}
 .ct{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.card .fav{flex:none;margin:6px -8px 0 0}.fav svg{width:22px}.fav[aria-pressed=true] svg{fill:var(--o)}
 .card h3{margin-top:12px;font:600 21px/1.25 var(--ser)}.card .code{font-size:14px;color:var(--mut)}
-.card .pr{margin:4px 0 12px}.card .pr b{font-size:18px}
-.card .act{margin-top:auto;display:grid;gap:2px}.card .btn{padding:8px 10px;min-height:44px}
+.card .pr{margin:4px 0 0}.card .pr b{font-size:18px}
+.card .btn{padding:8px 10px;min-height:44px}
 .photo{width:100%;aspect-ratio:4/5;object-fit:cover}
 .empty{padding:32px 0;display:grid;gap:12px;justify-items:start}
 
