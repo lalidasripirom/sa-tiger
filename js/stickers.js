@@ -79,15 +79,15 @@
   }
 
   const SCENES = {
-    kraft: { img: 'assets/pack-kraft.webp', w: 560, h: 700, x: 50.2, y: 49.4, d: 54.5, rot: 4, cm: 3.75, alt: 'กล่องคราฟต์' },
-    glassine: { img: 'assets/pack-glassine.webp', w: 530, h: 662, x: 53.2, y: 46.7, d: 51, rot: -6, alt: 'ซองกระดาษแก้ว' },
+    kraft: { img: 'assets/pack-kraft.webp', w: 560, h: 700, x: 50.2, y: 49.4, d: 54.5, rot: 4, cm: 4.6, real: 'กล่องกว้างราว 16 ซม.', alt: 'กล่องคราฟต์' },
+    glassine: { img: 'assets/pack-glassine.webp?v=2', w: 530, h: 662, x: 53.2, y: 41, d: 51, rot: -6, cm: 7, real: 'ซองกว้างราว 12 ซม.', alt: 'ซองกระดาษแก้ว' },
     mailer: { img: 'assets/pack-mailer.webp', w: 1270, h: 794, x: 48.5, y: 45, d: 26, rot: 12, cm: 2.2, alt: 'กล่องไปรษณีย์' },
-    tissue: { img: 'assets/pack-tissue.webp', w: 560, h: 700, x: 52.9, y: 52.6, d: 52.8, rot: 3, alt: 'ห่อกระดาษทิชชู่' }
+    tissue: { img: 'assets/pack-tissue.webp?v=2', w: 560, h: 700, x: 55.5, y: 52, d: 52.8, rot: 3, cm: 6.8, real: 'ห่อกว้างราว 13 ซม.', alt: 'ห่อกระดาษทิชชู่' }
   };
-  /* ภาพจำลอง: วางลายจริงบนภาพบรรจุภัณฑ์ scale=true จะวางตามสัดส่วนบนกล่องกว้างราว 20 ซม. */
+  /* ภาพจำลอง: วางลายจริงบนภาพบรรจุภัณฑ์ scale=true วางตามขนาดจริง โดย cm = ความกว้าง 1 ซม. เป็น % ของภาพ */
   function mock(d, opt) {
     const r = render(d, opt), rect = r.rect;
-    const s = SCENES[rect || opt.scale ? 'kraft' : opt.scene] || SCENES.kraft;
+    const s = SCENES[rect ? 'kraft' : opt.scene] || SCENES.kraft;
     const w = opt.scale ? opt.size.w / 10 * s.cm : rect ? 66 : s.d;
     return `<div class="mock"><img src="${s.img}" width="${s.w}" height="${s.h}" alt="${s.alt}ติดสติกเกอร์" loading="${opt.eager ? 'eager' : 'lazy'}"><div class="stk" style="left:${s.x}%;top:${s.y}%;width:${w}%;transform:translate(-50%,-50%) rotate(${s.rot}deg)">${r.svg}</div></div>`;
   }

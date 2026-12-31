@@ -117,11 +117,14 @@
       `<button type="submit" class="btn full" ${l.error || bad || (S.mode === 'custom' && !S.approved) ? 'disabled' : ''}>${S.edit ? 'บันทึกการแก้ไข' : 'เพิ่มลงตะกร้า'}</button>`;
     bar();
   }
-  const VIEWS = [['kraft', 'กล่องคราฟต์'], ['glassine', 'ซองกระดาษแก้ว'], ['tissue', 'ห่อทิชชู่'], ['flat', 'เฉพาะลาย'], ['scale', 'เทียบขนาดจริง']];
+  const VIEWS = [['kraft', 'กล่องคราฟต์'], ['glassine', 'ซองกระดาษแก้ว'], ['tissue', 'ห่อทิชชู่'], ['flat', 'เฉพาะลาย']];
   function drawPreview() {
     const d = byCode(S.code), sz = size(S.size), rect = sz.shape === 'rect', o = { size: sz, custom: custom(true), store: st };
     const vs = VIEWS.filter(v => !rect || !['glassine', 'tissue'].includes(v[0])); if (!vs.some(v => v[0] === S.view)) S.view = 'kraft';
-    $('#pvMain').innerHTML = S.view === 'flat' ? `<div class="flat">${SASticker.render(d, o).svg}</div>` : SASticker.mock(d, { ...o, scene: S.view, scale: S.view === 'scale' });
+    const old = $('#pvMain .stk')?.style.width;
+    $('#pvMain').innerHTML = S.view === 'flat' ? `<div class="flat">${SASticker.render(d, o).svg}</div>` : SASticker.mock(d, { ...o, scene: S.view, scale: true });
+    const el = $('#pvMain .stk'); if (el && old && old !== el.style.width && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ width: old }, { width: el.style.width }], { duration: 260, easing: 'ease-out' });
+    $('#pvCap').textContent = S.view === 'flat' ? `${sz.label} · ภาพขยายให้เห็นรายละเอียด ไม่ใช่ขนาดจริง` : `สติกเกอร์ ${sz.label} บน${SASticker.SCENES[S.view].real} ตามสัดส่วนจริงโดยประมาณ`;
     $('#pvTabs').innerHTML = vs.map(([v, t]) => `<button type="button" data-view="${v}" ${press(v === S.view)}>${t}</button>`).join('');
   }
   function drawStrip() {
