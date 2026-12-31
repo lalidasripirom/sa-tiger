@@ -14,7 +14,9 @@
 
   const designs = SAPrice.visibleDesigns(st), byCode = c => designs.find(d => d.code === c);
   const cols = st.collections.filter(c => c.on && designs.some(d => d.col === c.id));
-  const size = id => st.sizes.find(s => s.id === id), sizesOf = d => st.sizes.filter(s => s.on && d.sizes.includes(s.id) && (s.shape === 'round' || d.rect));
+  const size = id => st.sizes.find(s => s.id === id), sizesOf = d => st.sizes.filter(s => s.on && d.sizes.includes(s.id) && (s.shape !== 'rect' || d.rect));
+  const SHAPES = [['round', 'ทรงกลม', 'เส้นผ่านศูนย์กลาง'], ['square', 'สี่เหลี่ยม', 'กว้าง × สูง'], ['heart', 'หัวใจ', 'วัดส่วนที่กว้างที่สุด'], ['rect', 'แบบยาว', 'สำหรับปิดกล่อง สูง × ยาว']];
+  const sizeText = s => ['square', 'rect'].includes(s.shape) ? `${s.h / 10} × ${s.w / 10} ซม.` : `${s.w / 10} ซม.`;
   const qtys = st.quantities.filter(q => q.on), scene = d => (st.collections.find(c => c.id === d.col) || {}).scene;
   const live = DB.remote && st.status.pricesConfirmed, payReady = DB.remote && !!C.omisePublicKey;
   const testPay = !/^pkey_(?!test_)/.test(C.omisePublicKey);
@@ -44,11 +46,11 @@
     $('#filters').innerHTML = [['all', 'ทั้งหมด'], ...cols.filter(c => c.chip !== false).map(c => [c.id, c.name]), ['fav', `ที่ชอบ (${[...fav].filter(byCode).length})`]].map(([id, t]) => `<button data-filter="${esc(id)}" ${press(id === filter)}>${esc(t)}</button>`).join('');
     const list = designs.filter(d => filter === 'all' || (filter === 'fav' ? fav.has(d.code) : d.col === filter));
     $('#grid').innerHTML = list.map(d => {
-      const p = minPrice(d), ss = sizesOf(d), r = ss.filter(s => s.shape === 'round'), q = ss.filter(s => s.shape === 'rect'), out = d.stock != null && d.stock !== '' && d.stock < firstQty;
+      const p = minPrice(d), ss = sizesOf(d), o = ss.filter(s => s.shape !== 'rect').sort((a, b) => a.w - b.w), shapes = [['round', 'กลม'], ['square', 'สี่เหลี่ยม'], ['heart', 'หัวใจ']].filter(x => o.some(s => s.shape === x[0])).map(x => x[1]), q = ss.filter(s => s.shape === 'rect'), out = d.stock != null && d.stock !== '' && d.stock < firstQty;
       return `<article class="card"><button class="pic" data-select="${esc(d.code)}" aria-label="เลือกลาย ${esc(d.name)}">${pic(d)}</button>
       <button class="ib fav" data-fav="${esc(d.code)}" ${press(fav.has(d.code))} aria-label="บันทึก ${esc(d.name)} เป็นที่ชอบ"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11Z"/></svg></button>
       <h3>${esc(d.name)}</h3><p class="code">${esc(d.code)}</p>
-      <p class="fine">${r.length ? `กลม ${r[0].w / 10}–${r.at(-1).w / 10} ซม.` : ''}${q.length ? `${r.length ? ' และ' : ''}แบบยาว ${q.length} ขนาด` : ''}</p>
+      <p class="fine">${shapes.join(' ')}${o.length ? ` ${o[0].w / 10}–${o.at(-1).w / 10} ซม.` : ''}${q.length ? `${o.length ? ' และ' : ''}แบบยาว ${q.length} ขนาด` : ''}</p>
       <p class="pr">${isFinite(p) ? `เริ่ม <b>${baht(p)}</b>` : 'ยังไม่ตั้งราคา'}</p>
       <div class="act"><button class="btn" data-add="${esc(d.code)}" ${out || !isFinite(p) ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button><button class="lnk" data-quick="${esc(d.code)}">ดูตัวอย่าง</button></div></article>`;
     }).join('') || `<div class="empty"><p>${filter === 'fav' ? 'ยังไม่มีลายที่บันทึกไว้ แตะรูปหัวใจบนลายที่ชอบได้เลย' : 'ยังไม่มีลายในคอลเลกชันนี้'}</p><button class="btn line" data-filter="all">ดูลายทั้งหมด</button></div>`;
@@ -57,7 +59,7 @@
     const d = byCode(code); if (!d) return;
     SATrack.track('view_item', { items: [{ item_id: d.code }] });
     open(`<div class="qv"><div>${pic(d)}</div><div><h2>${esc(d.name)}</h2><p>${esc(d.code)}</p><div class="flat">${SASticker.render(d, { store: st }).svg}</div>
-      <p>ขนาด: ${sizesOf(d).map(s => esc(s.label)).join(', ')}</p><p>วัสดุ: ${esc(st.material.name)}</p><p class="big">เริ่ม ${baht(minPrice(d))}</p>
+      <p>ขนาด: ${SHAPES.map(x => [x[1], sizesOf(d).filter(s => s.shape === x[0])]).filter(x => x[1].length).map(x => `${x[0]} ${x[1].map(s => sizeText(s).replace(' ซม.', '')).join(', ')} ซม.`).join('<br>')}</p><p>วัสดุ: ${esc(st.material.name)}</p><p class="big">เริ่ม ${baht(minPrice(d))}</p>
       <button class="btn" data-select="${esc(d.code)}">เลือกขนาดและจำนวน</button>${d.custom ? `<button class="btn line" data-select="${esc(d.code)}" data-mode="custom">ใส่ชื่อร้านบนลายนี้</button>` : ''}</div></div>`);
   }
 
@@ -74,12 +76,15 @@
   const item = () => ({ code: S.code, size: S.size, qty: S.qty, custom: custom() });
   const radio = (n, v, cur, html, dis, style) => `<label class="opt"><input type="radio" name="${n}" value="${esc(v)}" ${String(v) === String(cur) ? 'checked' : ''} ${dis ? 'disabled' : ''}><span ${style ? `style="${style}"` : ''}>${html}</span></label>`;
 
+  const ICON = { round: '<circle cx="12" cy="12" r="9"/>', square: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/>', heart: '<path d="M12 20.5C6 16 3 12.500 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12.500 18 16 12 20.500Z"/>', rect: '<rect x="1.500" y="7.500" width="21" height="9" rx="1"/>' };
+  for (const k in ICON) ICON[k] = `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
   function drawForm() {
-    const d = byCode(S.code), l = st.limits, ss = sizesOf(d), grp = (sh, t) => { const a = ss.filter(s => s.shape === sh); return a.length ? `<p class="lb">${t}</p><div class="szs" style="margin-bottom:12px">${a.map(s => radio('size', s.id, S.size, sh === 'round' ? `${s.w / 10} ซม.` : `${s.h / 10} × ${s.w / 10} ซม.`)).join('')}</div>` : ''; };
+    const d = byCode(S.code), l = st.limits, ss = sizesOf(d), sh = size(S.size).shape;
     $('#czForm').innerHTML = `
     <div><p class="ser" lang="en">${esc(d.name)}</p><p class="fine">${esc(d.code)}</p></div>
     <fieldset><legend>รูปแบบ</legend><div class="seg">${radio('mode', 'ready', S.mode, 'แบบสำเร็จรูป')}${radio('mode', 'custom', S.mode, 'เพิ่มชื่อร้านของคุณ', !d.custom)}</div></fieldset>
-    <fieldset><legend>ขนาด</legend>${grp('round', 'ทรงกลม (เส้นผ่านศูนย์กลาง)')}${grp('rect', 'แบบยาวสำหรับปิดกล่อง')}</fieldset>
+    <fieldset><legend>รูปทรง</legend><div class="shp">${SHAPES.filter(x => ss.some(s => s.shape === x[0])).map(x => radio('shape', x[0], sh, `<i class="ic-${x[0]}" aria-hidden="true">${ICON[x[0]]}</i>${x[1]}`)).join('')}</div></fieldset>
+    <fieldset><legend>ขนาด <span class="cn">${SHAPES.find(x => x[0] === sh)[2]}</span></legend><div class="szs">${ss.filter(s => s.shape === sh).map(s => radio('size', s.id, S.size, sizeText(s))).join('')}</div></fieldset>
     ${S.mode === 'custom' ? `<div class="stack">
       <label class="fld"><span>ชื่อร้าน</span><input id="cName" name="name" maxlength="${l.nameMax}" value="${esc(S.name)}" placeholder="เช่น มะลิ สตูดิโอ" autocomplete="organization"></label>
       <label class="fld"><span>Instagram <em>ไม่บังคับ</em></span><input id="cIg" name="ig" maxlength="${l.igMax + 1}" value="${esc(S.ig)}" placeholder="yourshop" autocapitalize="none" spellcheck="false"></label>
@@ -123,8 +128,8 @@
     $('#pvTabs').innerHTML = vs.map(([v, t]) => `<button type="button" data-view="${v}" ${press(v === S.view)}>${t}</button>`).join('');
   }
   function drawStrip() {
-    const x = $('#strip').scrollLeft, c = { name: S.name.trim() || 'ชื่อร้านของคุณ', font: S.font };
-    $('#strip').innerHTML = designs.map(d => `<button type="button" data-pick="${esc(d.code)}" ${press(d.code === S.code)}>${SASticker.render(d, { store: st, custom: d.custom ? c : null }).svg}${esc(d.code)}</button>`).join('');
+    const cur = size(S.size), sz = cur.shape === 'rect' ? null : cur, x = $('#strip').scrollLeft, c = { name: S.name.trim() || 'ชื่อร้านของคุณ', font: S.font };
+    $('#strip').innerHTML = designs.map(d => `<button type="button" data-pick="${esc(d.code)}" ${press(d.code === S.code)}>${SASticker.render(d, { store: st, size: sz, custom: d.custom ? c : null }).svg}${esc(d.code)}</button>`).join('');
     $('#strip').scrollLeft = x;
   }
   function drawCz() { if (!S.code) return; drawForm(); drawQty(); drawOut(); drawPreview(); drawStrip(); }
@@ -144,6 +149,11 @@
     if (n !== 'qty') S.approved = false;
     if (n === 'mode') { S.mode = e.target.value; S.edit && S.mode; drawCz(); $(`[name=mode][value=${S.mode}]`).focus(); if (S.mode === 'custom') begin(); return; }
     if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; if (n === 'color') $('#colN').textContent = colName(); begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') { drawStrip(); drawIdeas(); } }
+    if (n === 'shape') {
+      const a = sizesOf(byCode(S.code)).filter(s => s.shape === e.target.value), w = size(S.size);
+      S.size = (a.find(s => s.w === w.w && w.shape !== 'rect') || a.find(s => s.w === 50) || a[0]).id;
+      drawCz(); $(`[name=shape][value=${e.target.value}]`).focus({ preventScroll: true }); return;
+    }
     if (n === 'size') { S.size = e.target.value; const c = $(`[name=color][value="${curColor()}"]`); if (c) { c.checked = true; $('#colN').textContent = colName(); } drawQty(); drawPreview(); drawOut(); }
     if (n === 'qty') { S.qty = +e.target.value; drawOut(); }
   });
@@ -165,7 +175,7 @@
     if (!d) return;
     $('#szPic').innerHTML = SASticker.mock(d, { size: s, store: st, scale: true });
     const has = s => s.on && designs.some(d => sizesOf(d).includes(s)), g = sh => st.sizes.filter(s => s.shape === sh && has(s)).map(s => `<button data-size="${s.id}" ${press(s.id === szSel)}>${esc(s.label)}</button>`).join('');
-    $('#szPick').innerHTML = ['round', 'rect'].map(sh => g(sh) ? `<div class="chips">${g(sh)}</div>` : '').join('');
+    $('#szPick').innerHTML = SHAPES.map(([sh]) => g(sh) ? `<div class="chips">${g(sh)}</div>` : '').join('');
   }
 
   /* ---------- packaging ideas ---------- */

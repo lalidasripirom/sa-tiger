@@ -11,7 +11,7 @@
     (document.querySelector('dialog[open]') || document.body).append(host);
     c.save(); c.translate(x + (box - r.w * k) / 2, y + (box - r.h * k) / 2); c.scale(k, k);
     const at = (n, a) => n.getAttribute(a) ?? n.parentNode.getAttribute(a), num = (n, a) => Number(n.getAttribute(a) || 0);
-    for (const n of host.querySelectorAll('circle,rect,text')) {
+    for (const n of host.querySelectorAll('circle,rect,path,text')) {
       const fill = at(n, 'fill'), stroke = at(n, 'stroke');
       if (n.tagName === 'text') {
         if (!n.textContent) continue;
@@ -20,9 +20,11 @@
         else { c.save(); c.translate(n.getStartPositionOfChar(0).x, num(n, 'y')); c.scale(n.getComputedTextLength() / Math.max(1, c.measureText(n.textContent).width), 1); c.fillText(n.textContent, 0, 0); c.restore(); }
         continue;
       }
-      c.beginPath(); n.tagName === 'rect' ? c.rect(0, 0, num(n, 'width'), num(n, 'height')) : c.arc(num(n, 'cx'), num(n, 'cy'), num(n, 'r'), 0, 7);
-      if (fill !== 'none') { c.fillStyle = fill || K; c.fill(); }
-      if (stroke) { c.strokeStyle = stroke; c.lineWidth = Number(at(n, 'stroke-width')); c.stroke(); }
+      const p = new Path2D(n.tagName === 'path' ? n.getAttribute('d') : undefined);
+      if (n.tagName === 'circle') p.arc(num(n, 'cx'), num(n, 'cy'), num(n, 'r'), 0, 7);
+      if (n.tagName === 'rect') { const [x, y, w, h, r] = ['x', 'y', 'width', 'height', 'rx'].map(a => num(n, a)); p.moveTo(x + r, y); p.arcTo(x + w, y, x + w, y + h, r); p.arcTo(x + w, y + h, x, y + h, r); p.arcTo(x, y + h, x, y, r); p.arcTo(x, y, x + w, y, r); p.closePath(); }
+      if (fill !== 'none') { c.fillStyle = fill || K; c.fill(p); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = Number(at(n, 'stroke-width')); c.stroke(p); }
     }
     c.restore(); host.remove();
   }
