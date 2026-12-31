@@ -32,6 +32,10 @@
   dlg.addEventListener('close', () => { clearInterval(poll); if (/^#(track|reorder)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); });
   [dlg, cartDlg].forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
 
+  /* ---------- hero button ---------- */
+  $('#ctaS').innerHTML = ['PL-02', 'PL-03'].map(c => byCode(c)).concat(designs).filter(Boolean).slice(0, 2).map(x => `<i>${SASticker.render(x, { store: st }).svg}</i>`).join('');
+  $('#ctaN').textContent = `${designs.length} ลาย เริ่มต้น ${num(firstQty)} ดวง`;
+
   /* ---------- before / after ---------- */
   const baList = designs.filter(d => d.photos.length === 0).filter((d, i, a) => a.findIndex(x => x.col === d.col) === i);
   let baSel = (baList.find(d => d.col === 'playful') || designs[0] || {}).code;

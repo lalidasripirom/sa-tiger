@@ -42,6 +42,15 @@ button{cursor:pointer}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--y);min-height:min(80vh,760px)}
 .hero-t{padding:clamp(40px,6vw,88px) clamp(20px,4vw,64px) clamp(40px,6vw,88px) max(5vw,16px);align-self:center;display:grid;gap:20px}
 .hero-t p{max-width:36em}.hero-t .btn.line:hover{color:var(--i)}
+.hero .lead{order:1}@media(min-width:761px){.hero h1{font-size:min(clamp(52px,8vw,112px),13.5vh)}.hero-t{padding-block:clamp(24px,5vh,72px)}}
+.ctas{display:grid;justify-items:start;gap:16px;margin-top:10px}
+.cta{display:flex;align-items:center;gap:16px;min-height:88px;padding:12px 16px 12px 14px;border:3px solid var(--k);border-radius:24px;background:var(--o);color:var(--k);text-decoration:none;box-shadow:0 8px 0 var(--k);transition:transform .16s ease-out,box-shadow .16s ease-out}
+.cta-s{display:flex;flex:none;margin:-34px 0 -6px}.cta-s i{display:block;width:76px;filter:drop-shadow(0 3px 3px #2225);transition:transform .22s ease-out}.cta-s i:first-child{transform:rotate(-12deg)}.cta-s i+i{margin-left:-30px;transform:translateY(10px) rotate(9deg)}.cta-s svg{display:block;width:100%;height:auto}
+.cta-t{display:grid;flex:1;line-height:1.3}.cta-t b{font-size:30px;font-weight:800;white-space:nowrap}.cta-t small{white-space:nowrap;font-size:16px;font-weight:500}
+.cta-a{display:grid;place-items:center;flex:none;width:52px;height:52px;margin-left:8px;border-radius:50%;background:var(--k);transition:transform .22s ease-out}.cta-a svg{width:26px;fill:none;stroke:var(--i);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.cta:hover{transform:translateY(-3px);box-shadow:0 11px 0 var(--k)}.cta:hover .cta-a{transform:translateX(5px)}.cta:hover .cta-s i:first-child{transform:translate(-5px,-5px) rotate(-20deg)}.cta:hover .cta-s i+i{transform:translate(4px,4px) rotate(17deg)}}
+.cta:active{transform:translateY(7px);box-shadow:0 1px 0 var(--k)}
+.cta2{display:inline-flex;align-items:center;min-height:44px;color:var(--k);font-weight:600;text-underline-offset:5px}
 .hero picture{position:relative;overflow:hidden}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% 50%}
 
 .ba-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:clamp(32px,6vw,96px);align-items:center}
@@ -149,14 +158,16 @@ dialog{border:0;padding:0;color:inherit;background:var(--i);max-width:none;max-h
  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.how,.info{grid-template-columns:1fr 1fr}
 }
 @media(max-width:760px){
- .hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero picture{order:-1}.hero img{position:static;aspect-ratio:3/2}.hero-t{padding:26px 16px 40px;gap:14px}
- h1{font-size:clamp(50px,16vw,72px)}.hero .btn{flex:1 1 100%}
+ .hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero picture{order:-1}.hero img{position:static;aspect-ratio:2/1}.hero-t{padding:20px 16px 32px;gap:12px}.ctas{justify-items:stretch;gap:12px;margin-top:22px}.cta{gap:12px;min-height:80px;padding:10px 12px}.cta-s i{width:66px}.cta-t b{font-size:clamp(20px,6.4vw,27px)}.cta-t small{font-size:14px}.cta-a{width:44px;height:44px;margin-left:0}.cta2{justify-content:center}
+ h1{font-size:clamp(42px,13vw,66px)}
  .ba-wrap,.sizes,.cz,.co,.qv,#faq{grid-template-columns:minmax(0,1fr)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.card h3{font-size:18px}.card .btn{font-size:15px}
  .pv{position:static}#pvMain{max-width:none}
  .buybar{display:flex}footer{grid-template-columns:minmax(0,1fr);padding-bottom:130px}
  .ideas{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.ideas b{font-size:16px}
 }
+@media(max-width:379px){.cta-s i+i{display:none}.cta-t small{font-size:12.5px}}
+@media(min-width:761px) and (max-width:1180px){.cta{gap:10px;min-height:76px;padding:8px 10px}.cta-s i{width:58px}.cta-s i+i{display:none}.cta-t b{font-size:22px}.cta-t small{font-size:13.5px}.cta-a{width:40px;height:40px;margin-left:0}}
 @media(max-width:420px){.how,.info,.g2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 .code-f .btn{flex:none;padding-inline:18px}
