@@ -20,6 +20,7 @@
   const testPay = !/^pkey_(?!test_)/.test(C.omisePublicKey);
   const minPrice = d => Math.min(...sizesOf(d).flatMap(s => qtys.map(q => SAPrice.packPrice(st, d, s.id, q.n))).filter(p => p != null));
   const defSize = d => (sizesOf(d).find(s => s.id === 'r5') || sizesOf(d)[0]).id;
+  const viaLine = st.status.checkout !== 'web' && /^https:\/\//.test(st.business.line);
   const firstQty = qtys[0] && qtys[0].n;
 
   if (!live || testPay) { $('#demo').hidden = false; $('#demo').textContent = !DB.remote ? 'โหมดสาธิต: ราคาเป็นตัวอย่าง และยังไม่มีการรับชำระเงินจริง' : 'โหมดทดสอบ: ยังไม่มีการรับชำระเงินจริง' + (st.status.pricesConfirmed ? '' : ' ราคาเป็นตัวอย่าง'); }
@@ -230,7 +231,7 @@
       ${l.error ? `<p class="err">${esc(l.error)}</p>` : ''}${is ? `<p class="err">${esc(is)}</p>` : ''}
       <div class="row">${i.custom ? `<button class="lnk" data-edit="${i.id}">${is ? 'ตรวจและยืนยันแบบ' : 'แก้ข้อความ'}</button>` : ''}<button class="lnk" data-del="${i.id}">ลบ</button></div></div></div>`;
     }).join('') + `<form class="code-f" id="codeF"><input id="codeI" value="${esc(code)}" placeholder="โค้ดส่วนลด" aria-label="โค้ดส่วนลด" autocapitalize="characters"><button class="btn line">ใช้โค้ด</button></form>${q.codeError ? `<p class="err">${esc(q.codeError)}</p>` : ''}${totals(q)}
-      <div class="stack" style="margin-top:16px"><button class="btn full" id="goCo" ${q.ok && !cart.some(itemIssue) ? '' : 'disabled'}>ไปชำระเงิน</button><button class="btn line full" data-close>เลือกซื้อต่อ</button></div>`;
+      <div class="stack" style="margin-top:16px"><button class="btn full" id="goCo" ${q.ok && !cart.some(itemIssue) ? '' : 'disabled'}>${viaLine ? 'บันทึกสรุปออเดอร์ แล้วสั่งทาง LINE' : 'ไปชำระเงิน'}</button>${viaLine ? '<p class="fine">ระบบจะบันทึกสรุปออเดอร์เป็นภาพ แล้วพาไปแอดไลน์ร้าน</p>' : ''}<button class="btn line full" data-close>เลือกซื้อต่อ</button></div>`;
     el.scrollTop = y; bar();
   }
   const openCart = () => { if (!cartDlg.open) cartDlg.showModal(); drawCart(); };
@@ -251,6 +252,57 @@
     $('#bbL').textContent = useCz ? `${num(S.qty)} ดวง รวมส่ง` : `ในตะกร้า ${cart.length} รายการ`; $('#bbP').textContent = baht(useCz ? q.total : code && cartQ ? cartQ.total : q.total);
   }
   $('#bbB').onclick = () => { if (czVis && lastQ) { if (commit()) openCart(); } else openCart(); };
+
+  /* ---------- order by LINE ---------- */
+  const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), isPhone = isIOS || /Android/.test(UA);
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/.test(UA); // เบราว์เซอร์ในแอปมักบันทึกไฟล์ไม่ได้
+  const FONT_TH = { sans: 'เรียบ', serif: 'เซริฟ', bold: 'หนา' };
+  let slipNo = '', slipKey = '';
+  async function lineOrder(btn) {
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างภาพ…';
+    try {
+      const q = await getQuote(); if (!q || !q.ok || cart.some(itemIssue)) return drawCart();
+      const key = JSON.stringify([clean(), q.codeOk]), now = new Date();
+      if (key !== slipKey) { slipKey = key; slipNo = `SA-${[now.getFullYear() % 100, now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('')}-${DB.token().slice(0, 4).toUpperCase()}`; }
+      const cv = await SASlip.draw({
+        no: slipNo, date: now.toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' }),
+        items: cart.map((i, k) => {
+          const d = byCode(i.code), s = size(i.size), c = i.custom;
+          return { render: SASticker.render(d, { size: s, custom: c, store: st }), name: d.name, price: baht(q.lines[k].total), lines: [`${d.code} · ${s.label} · ${num(i.qty)} ดวง`, ...(c ? [`ชื่อร้าน: ${c.name}`, c.ig && `Instagram: @${c.ig}`, c.msg && `ข้อความ: ${c.msg}`, `ตัวอักษร: ${FONT_TH[c.font] || c.font} · สี: ${st.palettes.find(p => p.id === c.color)?.name || 'ตามลาย'}`, 'ลูกค้ายืนยันแบบแล้ว'].filter(Boolean) : ['แบบสำเร็จรูป'])] };
+        }),
+        sums: [['ยอดสินค้า', baht(q.subtotal)], ...(q.discount ? [[`ส่วนลด ${q.codeOk}`, '−' + baht(q.discount)]] : []), ['ค่าจัดส่ง', q.shipping ? baht(q.shipping) : 'ฟรี'], ['ยอดรวม', baht(q.total), true]],
+        foot: ['ส่งภาพนี้ให้ร้านทาง LINE พร้อมชื่อ ที่อยู่ และเบอร์โทรสำหรับจัดส่ง', 'ยังไม่ได้ชำระเงิน ภาพนี้ไม่ใช่ใบเสร็จ', ...(st.status.pricesConfirmed ? [] : ['ราคาเป็นราคาตัวอย่าง ร้านจะยืนยันยอดอีกครั้ง'])]
+      });
+      const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('สร้างภาพไม่สำเร็จ')), 'image/png'));
+      SATrack.track('begin_checkout', { value: q.total, items: cart.map((i, k) => ({ item_id: i.code, price: q.lines[k].total, quantity: 1 })) });
+      cartDlg.close(); showSlip(cv.toDataURL('image/png'), new File([blob], `SA-TIGER-${slipNo}.png`, { type: 'image/png' }));
+    } catch (e) { toast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง'); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  }
+  function showSlip(src, file) {
+    const url = st.business.line, qr = url === SA_DEFAULTS.business.line;
+    open(`<h2>ส่งออเดอร์ให้ร้านทาง LINE</h2><div class="slip"><img class="slip-i" src="${src}" alt="ภาพสรุปออเดอร์ ${esc(slipNo)}">
+      <div class="stack"><p class="warn" id="slS" role="status"></p>
+      <ol class="slip-o"><li>เก็บภาพสรุปออเดอร์นี้ไว้ในเครื่อง</li><li>แอดไลน์ร้าน</li><li>ส่งภาพในแชต พร้อมชื่อ ที่อยู่ และเบอร์โทร</li></ol>
+      <a class="btn full" id="slL" href="${esc(url)}" target="_blank" rel="noopener">เปิด LINE เพื่อแอดร้าน</a>
+      <button class="btn line full" id="slD">บันทึกภาพอีกครั้ง</button>
+      ${qr ? `<figure class="slip-q"><img src="assets/line-qr.jpg" width="600" height="600" alt="QR code สำหรับแอดไลน์ร้าน SA-TIGER"><figcaption>${isPhone ? 'หรือสแกน QR นี้จากอีกเครื่อง' : 'ใช้โทรศัพท์สแกนเพื่อแอดไลน์ร้าน'}</figcaption></figure>` : ''}</div></div>`);
+    const say = t => { const e = $('#slS'); if (e) e.textContent = t; }, img = $('.slip-i');
+    const go = ms => setTimeout(() => { if (dlg.open && $('.slip-i') === img) location.href = url; }, ms); // ปิดหน้าต่างก่อน = ไม่พาไป
+    const save = async first => {
+      if (inApp) return say('แตะค้างที่ภาพแล้วเลือกบันทึกรูปภาพ จากนั้นกดเปิด LINE');
+      if (isIOS && navigator.canShare?.({ files: [file] })) { // iPhone บันทึกลงแอปรูปภาพได้ผ่านเมนูแชร์เท่านั้น
+        say('เลือก “บันทึกภาพ” ในเมนูที่เปิดขึ้น');
+        try { await navigator.share({ files: [file] }); say('เรียบร้อย กำลังเปิด LINE…'); if (first) go(700); }
+        catch (e) { say(e.name === 'AbortError' ? 'ยังไม่ได้บันทึกภาพ กดบันทึกภาพอีกครั้ง หรือแตะค้างที่ภาพ' : 'กด “บันทึกภาพอีกครั้ง” เพื่อเก็บภาพลงเครื่อง'); }
+        return;
+      }
+      const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+      say(isPhone ? 'บันทึกภาพลงเครื่องแล้ว' + (first ? ' กำลังเปิด LINE…' : '') : 'ดาวน์โหลดภาพแล้ว สแกน QR เพื่อแอดไลน์ แล้วส่งภาพนี้ให้ร้าน');
+      if (isPhone && first) go(1800);
+    };
+    $('#slD').onclick = () => save(false); save(true);
+  }
 
   /* ---------- checkout ---------- */
   const PROV = 'กรุงเทพมหานคร:10,สมุทรปราการ:10,นนทบุรี:11,ปทุมธานี:12,พระนครศรีอยุธยา:13,อ่างทอง:14,ลพบุรี:15,สิงห์บุรี:16,ชัยนาท:17,สระบุรี:18,ชลบุรี:20,ระยอง:21,จันทบุรี:22,ตราด:23,ฉะเชิงเทรา:24,ปราจีนบุรี:25,นครนายก:26,สระแก้ว:27,นครราชสีมา:30,บุรีรัมย์:31,สุรินทร์:32,ศรีสะเกษ:33,อุบลราชธานี:34,ยโสธร:35,ชัยภูมิ:36,อำนาจเจริญ:37,บึงกาฬ:38,หนองบัวลำภู:39,ขอนแก่น:40,อุดรธานี:41,เลย:42,หนองคาย:43,มหาสารคาม:44,ร้อยเอ็ด:45,กาฬสินธุ์:46,สกลนคร:47,นครพนม:48,มุกดาหาร:49,เชียงใหม่:50,ลำพูน:51,ลำปาง:52,อุตรดิตถ์:53,แพร่:54,น่าน:55,พะเยา:56,เชียงราย:57,แม่ฮ่องสอน:58,นครสวรรค์:60,อุทัยธานี:61,กำแพงเพชร:62,ตาก:63,สุโขทัย:64,พิษณุโลก:65,พิจิตร:66,เพชรบูรณ์:67,ราชบุรี:70,กาญจนบุรี:71,สุพรรณบุรี:72,นครปฐม:73,สมุทรสาคร:74,สมุทรสงคราม:75,เพชรบุรี:76,ประจวบคีรีขันธ์:77,นครศรีธรรมราช:80,กระบี่:81,พังงา:82,ภูเก็ต:83,สุราษฎร์ธานี:84,ระนอง:85,ชุมพร:86,สงขลา:90,สตูล:91,ตรัง:92,พัทลุง:93,ปัตตานี:94,ยะลา:95,นราธิวาส:96'.split(',').map(x => x.split(':'));
@@ -366,7 +418,7 @@
     $('#faqList').innerHTML = st.faq.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(fill(f.a))}</p></details>`).join('');
     const b = st.business, url = (v, base) => /^https:\/\//.test(v) ? v : base + encodeURIComponent(v.replace(/^@/, ''));
     $('#contact').innerHTML = [['LINE', b.line, v => url(v, 'https://line.me/R/ti/p/%40')], ['Instagram', b.instagram, v => url(v, 'https://www.instagram.com/')], ['Facebook', b.facebook, v => url(v, 'https://www.facebook.com/')], ['อีเมล', b.email, v => 'mailto:' + v], ['โทร', b.phone, v => 'tel:' + v.replace(/[^\d+]/g, '')], ['ที่อยู่', b.address]].map(([t, v, h]) => `<li>${t}: ${v ? h ? `<a href="${esc(h(v))}">${esc(v)}</a>` : esc(v) : '<span class="tbc">รอข้อมูลจากร้าน</span>'}</li>`).join('');
-    $('#links').innerHTML = Object.entries(st.policies).map(([k, p]) => `<li><button class="lnk" data-policy="${k}">${esc(p.t)}</button></li>`).join('') + '<li><button class="lnk" data-track>ติดตามคำสั่งซื้อ</button></li><li><button class="lnk" data-privacy>ตั้งค่าความเป็นส่วนตัว</button></li>';
+    $('#links').innerHTML = Object.entries(st.policies).map(([k, p]) => `<li><button class="lnk" data-policy="${k}">${esc(p.t)}</button></li>`).join('') + (viaLine ? '' : '<li><button class="lnk" data-track>ติดตามคำสั่งซื้อ</button></li>') + '<li><button class="lnk" data-privacy>ตั้งค่าความเป็นส่วนตัว</button></li>';
   }
 
   /* ---------- global events ---------- */
@@ -391,7 +443,7 @@
     if ('privacy' in d) { if (SATrack.configured) $('#consent').hidden = false; else open('<h2>ตั้งค่าความเป็นส่วนตัว</h2><p>ขณะนี้เว็บไซต์ไม่ได้เปิดใช้คุกกี้วัดผลหรือโฆษณา ตะกร้าและลายที่ชอบเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น</p>'); }
     if (d.consent) { $('#consent').hidden = true; SATrack.choose(d.consent); }
     if (t.id === 'cartBtn') openCart();
-    if (t.id === 'goCo') checkout();
+    if (t.id === 'goCo') viaLine ? lineOrder(t) : checkout();
     if (t.id === 'menuBtn') { const o = $('#nav').classList.toggle('open'); t.setAttribute('aria-expanded', o); }
     if (t.closest('#nav')) { $('#nav').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
   });
