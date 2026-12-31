@@ -96,7 +96,7 @@ input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file]),se
 .opt input:focus-visible+span{outline:3px solid #1b5fb0;outline-offset:3px}.opt input:disabled+span{opacity:.4}
 .szs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .qts .opt span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}.qts{display:grid;gap:8px}.qts .p{text-align:right;font-weight:700}
-.sw{display:flex;flex-wrap:wrap;gap:10px}.sw .opt span{width:46px;height:46px;border-radius:50%;padding:0;align-items:center;font-size:13px;min-height:0}.sw .opt input:checked+span{box-shadow:0 0 0 3px var(--y),0 0 0 6px var(--k);background:var(--c,var(--k))}.sw .opt span{background:var(--c,var(--i))}
+.cn{font-weight:400;margin-left:6px}.tone{font-size:14px;font-weight:500;margin:12px 0 8px}.sw{max-width:330px;display:flex;flex-wrap:wrap;gap:10px}.sw .opt span{width:46px;height:46px;border-radius:50%;padding:0;align-items:center;font-size:13px;min-height:0}.sw .opt input:checked+span{box-shadow:0 0 0 3px var(--y),0 0 0 6px var(--k);background:var(--c,var(--k))}.sw .opt span{background:var(--c,var(--i))}
 .msgs{display:flex;gap:6px;flex-wrap:wrap}.msgs button{border:0;background:#fff8;border-radius:99px;padding:8px 12px;font-size:14px;min-height:40px}
 .warn{padding:12px 14px;border-radius:8px;background:var(--i);font-size:15px}.warn.error{border:2px solid var(--red)}
 .check{display:flex;gap:12px;align-items:flex-start;padding:6px 0}.check input{width:24px;height:24px;flex:none;accent-color:var(--k);margin:1px 0 0}

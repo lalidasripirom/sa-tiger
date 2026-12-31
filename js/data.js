@@ -50,11 +50,24 @@
     shipping: { flat: 50, freeFrom: 1000 },
     production: { readyDays: 2, customDays: 5, capacityPerDay: 10000, queued: 0 },
     limits: { nameMax: 32, igMax: 30, messageMax: 40, minLatin: 1.5, minThai: 1.8 },
-    palettes: [
-      { id: 'orange', name: 'ส้มเสือ', bg: O, ink: K, on: true }, { id: 'yellow', name: 'เหลืองเนย', bg: Y, ink: K, on: true },
-      { id: 'blue', name: 'ฟ้าอ่อน', bg: B, ink: K, on: true }, { id: 'ivory', name: 'งาช้าง', bg: I, ink: K, on: true },
-      { id: 'black', name: 'ดำหมึก', bg: K, ink: I, on: true }
-    ],
+    // [รหัส, ชื่อ, สีพื้น, สีตัวอักษร] รหัสเดิมห้ามเปลี่ยน เพราะตะกร้าและออเดอร์อ้างอิงอยู่
+    palettes: Object.entries({
+      soft: [
+        ['white', 'ขาว', W, K], ['ivory', 'งาช้าง', I, K], ['beige', 'เบจ', '#EADBC8', K], ['peach', 'พีช', '#FFD3B8', K],
+        ['coral-soft', 'คอรัลอ่อน', '#FFBDB0', K], ['pink-soft', 'ชมพูอ่อน', '#FBCFDD', K], ['butter', 'ครีมเนย', '#FFF3BF', K], ['mint', 'มิ้นต์', '#C9EFDB', K],
+        ['sage', 'เขียวเสจ', '#C5D3B8', K], ['blue', 'ฟ้าอ่อน', B, K], ['lavender', 'ลาเวนเดอร์', '#D9CDF5', K], ['gray-soft', 'เทาอ่อน', '#DDDFE3', K]
+      ],
+      bright: [
+        ['red', 'แดง', '#D3222F', W], ['orange', 'ส้มเสือ', O, K], ['amber', 'เหลืองทอง', '#FFB81C', K], ['yellow', 'เหลืองเนย', Y, K],
+        ['lime', 'เขียวมะนาว', '#B9D936', K], ['green', 'เขียวสด', '#3DB56B', K], ['teal', 'เขียวน้ำทะเล', '#22B8AE', K], ['sky', 'ฟ้าสด', '#45B4F5', K],
+        ['royal', 'น้ำเงินสด', '#2459D6', W], ['purple', 'ม่วงสด', '#7A3FD1', W], ['magenta', 'บานเย็น', '#CC1F73', W], ['pink', 'ชมพูสด', '#FF86B0', K]
+      ],
+      deep: [
+        ['black', 'ดำหมึก', K, I], ['charcoal', 'เทาเข้ม', '#4A4E55', I], ['chocolate', 'น้ำตาลช็อกโกแลต', '#4E3025', I], ['rust', 'อิฐ', '#9A3E1C', I],
+        ['burgundy', 'แดงไวน์', '#6E1A2B', I], ['berry', 'ชมพูเบอร์รี', '#86214F', I], ['plum', 'ม่วงเข้ม', '#472663', I], ['navy', 'กรมท่า', '#1B2A52', I],
+        ['ocean', 'น้ำเงินทะเลลึก', '#14506B', I], ['teal-deep', 'เขียวหัวเป็ด', '#0F5552', I], ['forest', 'เขียวป่า', '#1F4A33', I], ['olive', 'เขียวมะกอก', '#5A5B24', I]
+      ]
+    }).flatMap(([tone, a]) => a.map(([id, name, bg, ink]) => ({ id, name, bg, ink, tone, on: true }))),
     messages: ['ขอบคุณที่อุดหนุนร้านเล็ก ๆ ของเรา', 'ขอบคุณจากใจ', 'ตั้งใจแพ็กให้คุณ', 'Made with love.', 'Good things inside.', 'With love, always.'],
     collections: [
       { id: 'minimal', no: '01', name: 'Minimal', th: 'ตัวอักษรเรียบ จัดวางสะอาดตา ใช้ได้กับพัสดุทุกวัน', scene: 'glassine', on: true },

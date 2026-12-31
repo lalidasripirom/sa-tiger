@@ -74,6 +74,7 @@
     const on = st.palettes.filter(p => p.on), d = byCode(S.code), b = d.rect && size(S.size)?.shape === 'rect' ? d.rect : d;
     return (on.find(p => p.id === S.color) || on.slice().sort((x, y) => far(x.bg, b.bg) - far(y.bg, b.bg))[0] || { id: '' }).id;
   };
+  const colName = () => st.palettes.find(p => p.id === curColor())?.name || '';
   const custom = ghost => S.mode === 'custom' ? { name: S.name.trim() || (ghost ? 'ชื่อร้านของคุณ' : ''), ig: S.ig.trim().replace(/^@/, ''), msg: S.msg.trim(), font: S.font, color: curColor() } : null;
   const item = () => ({ code: S.code, size: S.size, qty: S.qty, custom: custom() });
   const radio = (n, v, cur, html, dis, style) => `<label class="opt"><input type="radio" name="${n}" value="${esc(v)}" ${String(v) === String(cur) ? 'checked' : ''} ${dis ? 'disabled' : ''}><span ${style ? `style="${style}"` : ''}>${html}</span></label>`;
@@ -89,7 +90,7 @@
       <label class="fld"><span>ข้อความขอบคุณสั้น ๆ <em>ไม่บังคับ</em></span><input id="cMsg" name="msg" maxlength="${l.messageMax}" value="${esc(S.msg)}"></label>
       <div class="msgs">${st.messages.map(m => `<button type="button" data-msg="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <fieldset><legend>ตัวอักษรชื่อร้าน</legend><div class="szs">${radio('font', 'sans', S.font, 'เรียบ')}${radio('font', 'serif', S.font, 'เซริฟ')}${radio('font', 'bold', S.font, 'หนา')}</div></fieldset>
-      <fieldset><legend>สี</legend><div class="sw">${st.palettes.filter(p => p.on).map(p => radio('color', p.id, curColor(), `<i class="vh">${esc(p.name)}</i>`, false, `--c:${esc(p.bg)}`)).join('')}</div></fieldset></div>` : ''}
+      <fieldset><legend>สี <span class="cn" id="colN">${esc(colName())}</span></legend>${[['soft', 'อ่อนละมุน'], ['bright', 'สดใส'], ['deep', 'เข้ม']].map(([t, th]) => { const a = st.palettes.filter(p => p.on && (p.tone || 'bright') === t); return a.length ? `<p class="lb tone">${th}</p><div class="sw">${a.map(p => radio('color', p.id, curColor(), `<i class="vh">${esc(p.name)}</i>`, false, `--c:${esc(p.bg)}`)).join('')}</div>` : ''; }).join('')}</fieldset></div>` : ''}
     <fieldset><legend>ขนาด</legend>${grp('round', 'ทรงกลม (เส้นผ่านศูนย์กลาง)')}${grp('rect', 'แบบยาวสำหรับปิดกล่อง')}</fieldset>
     <fieldset><legend>จำนวน</legend><div class="qts" id="qts"></div></fieldset>
     <div id="czOut" class="stack" aria-live="polite"></div>
@@ -144,8 +145,8 @@
     if (!n) return;
     if (n !== 'qty') S.approved = false;
     if (n === 'mode') { S.mode = e.target.value; S.edit && S.mode; drawCz(); $(`[name=mode][value=${S.mode}]`).focus(); if (S.mode === 'custom') begin(); return; }
-    if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') { drawStrip(); drawIdeas(); } }
-    if (n === 'size') { S.size = e.target.value; const c = $(`[name=color][value="${curColor()}"]`); if (c) c.checked = true; drawQty(); drawPreview(); drawOut(); }
+    if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; if (n === 'color') $('#colN').textContent = colName(); begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') { drawStrip(); drawIdeas(); } }
+    if (n === 'size') { S.size = e.target.value; const c = $(`[name=color][value="${curColor()}"]`); if (c) { c.checked = true; $('#colN').textContent = colName(); } drawQty(); drawPreview(); drawOut(); }
     if (n === 'qty') { S.qty = +e.target.value; drawOut(); }
   });
   function commit() {
