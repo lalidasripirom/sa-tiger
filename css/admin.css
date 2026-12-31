@@ -1,0 +1,16 @@
+.adm .top{justify-content:space-between}.adm h2{font-size:32px;margin-bottom:18px}.adm h3{margin:26px 0 10px}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:80vh}
+#tabs{border-right:1.5px solid var(--k);padding:20px 12px;display:grid;align-content:start;gap:2px}
+#tabs button{border:0;background:none;text-align:left;padding:10px 14px;border-radius:8px;min-height:44px;font-weight:500}#tabs [aria-current]{background:var(--k);color:var(--i)}
+.wrap main{padding:28px clamp(16px,3vw,44px) 90px;outline:0}
+.tw{overflow-x:auto;background:var(--w);border-radius:8px}.adm table.t{border-collapse:collapse;width:100%;font-size:15px}.t th,.t td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--ln);vertical-align:middle}.t th{white-space:nowrap}.t td input{min-width:84px}.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.t .sticker,.dl .sticker{width:52px}.t tr[data-order]{cursor:pointer}.t tr[data-order]:hover{background:var(--y)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.kp div{background:var(--w);border-radius:8px;padding:16px}.kp b{display:block;font-size:30px;line-height:1.3}
+.gx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.bx{background:var(--w);border-radius:8px;padding:18px;margin-bottom:14px}.bx h3{margin-top:0}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.dl button{background:var(--w);border:1.5px solid transparent;border-radius:8px;padding:12px;display:flex;gap:12px;text-align:left;align-items:center}.dl button:hover{border-color:var(--k)}.dl .off{opacity:.55}
+.adm .btn{min-height:44px;padding:8px 18px}.bar2{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.adm #dlgBody{font-size:15px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.ph{display:flex;gap:10px;flex-wrap:wrap}.ph img{width:80px;height:100px;object-fit:cover;border-radius:6px}
+.mbar{display:grid;grid-template-columns:minmax(0,150px) 1fr auto;gap:12px;align-items:center;padding:5px 0}.mbar i{display:block;height:18px;background:var(--o);border-radius:0 4px 4px 0;min-width:2px}
+textarea{line-height:1.6}
+@media(max-width:800px){.wrap{grid-template-columns:minmax(0,1fr)}#tabs{display:flex;overflow-x:auto;border-right:0;border-bottom:1.5px solid var(--k);padding:8px 12px}#tabs button{flex:none}.two{grid-template-columns:minmax(0,1fr)}}
