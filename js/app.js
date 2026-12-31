@@ -107,7 +107,7 @@
     $('#czOut').innerHTML = iss.map(i => `<p class="warn ${i.level}">${esc(i.msg)}</p>`).join('') +
       (sl.error ? `<p class="warn error">${esc(sl.error)}</p>` : `<table class="sum"><tr><td>${num(S.qty)} ดวง</td><td>${baht(sl.pack)}</td></tr>${sl.saved ? `<tr><td>ประหยัดเทียบกับแพ็กเล็กสุด</td><td>${baht(sl.saved)}</td></tr>` : ''}${S.mode === 'custom' ? `<tr><td>ค่าใส่ชื่อร้าน</td><td>${baht(sl.fee)}</td></tr>` : ''}<tr><td>ราคาต่อดวง</td><td>${baht(+(sl.total / S.qty).toFixed(2))}</td></tr><tr><td>ค่าจัดส่ง${st.shipping.freeFrom ? ` (ส่งฟรีเมื่อครบ ${baht(st.shipping.freeFrom)})` : ''}</td><td>${show.shipping ? baht(show.shipping) : 'ฟรี'}</td></tr><tr class="tot"><td>ยอดชำระ</td><td>${baht(show.total)}</td></tr></table>`) +
       (S.mode === 'custom' ? `<label class="check"><input type="checkbox" id="appr" ${S.approved ? 'checked' : ''} ${noName || bad ? 'disabled' : ''}><span>ฉันตรวจตัวสะกด ขนาด และแบบในภาพตัวอย่างแล้ว ให้พิมพ์ตามนี้</span></label>${noName ? '<p class="fine">พิมพ์ชื่อร้านก่อน จึงจะยืนยันแบบได้</p>' : ''}` : '') +
-      `<button type="submit" class="btn full" ${l.error || bad || (S.mode === 'custom' && !S.approved) ? 'disabled' : ''}>${S.edit ? 'บันทึกการแก้ไข' : 'เพิ่มลงตะกร้า'}</button>`;
+      `<button type="submit" class="btn full">${S.edit ? 'บันทึกการแก้ไข' : 'เพิ่มลงตะกร้า'}</button>`;
     bar();
   }
   const VIEWS = [['kraft', 'กล่องคราฟต์'], ['glassine', 'ซองกระดาษแก้ว'], ['tissue', 'ห่อทิชชู่'], ['flat', 'เฉพาะลาย']];
@@ -136,7 +136,7 @@
   let started = false;
   const begin = () => { if (!started) { started = true; SATrack.track('start_customization', { items: [{ item_id: S.code }] }); } };
   $('#czForm').addEventListener('input', e => {
-    const n = e.target.name;
+    const n = e.target.name; clearMiss();
     if (e.target.id === 'appr') { S.approved = e.target.checked; drawOut(); $('#appr').focus(); return; }
     if (!n) return;
     if (n !== 'qty') S.approved = false;
@@ -150,10 +150,30 @@
     if (n === 'size') { S.size = e.target.value; const c = $(`[name=color][value="${curColor()}"]`); if (c) { c.checked = true; $('#colN').textContent = colName(); } drawQty(); drawPreview(); drawOut(); }
     if (n === 'qty') { S.qty = +e.target.value; drawOut(); }
   });
+  /* พาไปยังช่องที่ยังขาดหรือต้องแก้ พร้อมข้อความกำกับใต้ช่องนั้น */
+  function clearMiss() { $$('.miss').forEach(e => e.classList.remove('miss')); $$('.miss-m').forEach(e => e.remove()); }
+  function jump(sel, msg) {
+    clearMiss(); const el = $(sel); if (!el) { toast(msg); return false; }
+    const box = el.closest('.fld,.check,fieldset') || el; box.classList.add('miss');
+    box.insertAdjacentHTML('afterend', `<p class="err miss-m" role="alert">${esc(msg)}</p>`);
+    el.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    return false;
+  }
+  function firstMissing(it, l) {
+    if (it.custom) {
+      if (!S.name.trim()) return ['#cName', 'กรอกชื่อร้านก่อนสั่งซื้อ'];
+      const e = problems().find(i => i.level === 'error');
+      if (e) return [e.msg.startsWith('ชื่อ Instagram') || (e.msg.startsWith('ข้อความเสริม') && !S.msg.trim()) ? '#cIg' : e.msg.startsWith('ข้อความ') ? '#cMsg' : '#cName', e.msg];
+    }
+    if (l.error) return ['#qts input:checked, #qts input:not(:disabled)', l.error];
+    if (it.custom && !S.approved) return ['#appr', 'ตรวจแบบแล้วติ๊กช่องนี้เพื่อยืนยัน'];
+    return null;
+  }
   function commit() {
-    const it = item(), l = SAPrice.line(st, it);
-    if (l.error || problems().some(i => i.level === 'error')) { toast(l.error || 'กรุณาแก้ข้อความก่อน'); return false; }
-    if (it.custom && !S.approved) { toast('กรุณาตรวจและยืนยันแบบก่อน'); $('#appr')?.focus(); return false; }
+    const it = item(), l = SAPrice.line(st, it), m = firstMissing(it, l);
+    if (m) return jump(...m);
+    clearMiss();
     it.approved = !!it.custom;
     if (S.edit) { const i = cart.findIndex(c => c.id === S.edit); i < 0 ? addItem(it) : (cart[i] = { ...it, id: S.edit }); S.edit = null; saveCart(); drawCz(); }
     else addItem(it);
@@ -455,7 +475,7 @@
     if (d.add) { const x = byCode(d.add); addItem({ code: x.code, size: defSize(x), qty: firstQty, custom: null }); openCart(); }
     if (d.pick) pick(d.pick, null, false);
     if (d.view) { S.view = d.view; drawPreview(); }
-    if (d.msg) { S.msg = d.msg; S.approved = false; $('#cMsg').value = d.msg; begin(); drawPreview(); drawOut(); }
+    if (d.msg) { clearMiss(); S.msg = d.msg; S.approved = false; $('#cMsg').value = d.msg; begin(); drawPreview(); drawOut(); }
     if (d.size) { szSel = d.size; drawSizes(); }
     if (d.del) { cart = cart.filter(c => c.id !== d.del); if (S.edit === d.del) { S.edit = null; drawOut(); } saveCart(); drawCart(); }
     if (d.edit) { const i = cart.find(c => c.id === d.edit); Object.assign(S, { edit: i.id, mode: 'custom', size: i.size, qty: i.qty, ...i.custom }); cartDlg.close(); pick(i.code); }
