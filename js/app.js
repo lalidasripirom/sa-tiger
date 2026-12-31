@@ -41,7 +41,7 @@
   let filter = 'all', fav = new Set(DB.get(DB.K.fav, []));
   function pic(d, sc) { return d.photos[0] ? `<img class="photo" src="${esc(d.photos[0])}" alt="${esc(d.name)}" loading="lazy">` : SASticker.mock(d, { size: { shape: 'round', w: 50, h: 50 }, store: st, scene: sc || scene(d) }); }
   function drawGrid() {
-    $('#filters').innerHTML = [['all', 'ทั้งหมด'], ...cols.map(c => [c.id, c.name]), ['fav', `ที่ชอบ (${[...fav].filter(byCode).length})`]].map(([id, t]) => `<button data-filter="${esc(id)}" ${press(id === filter)}>${esc(t)}</button>`).join('');
+    $('#filters').innerHTML = [['all', 'ทั้งหมด'], ...cols.filter(c => c.chip !== false).map(c => [c.id, c.name]), ['fav', `ที่ชอบ (${[...fav].filter(byCode).length})`]].map(([id, t]) => `<button data-filter="${esc(id)}" ${press(id === filter)}>${esc(t)}</button>`).join('');
     const list = designs.filter(d => filter === 'all' || (filter === 'fav' ? fav.has(d.code) : d.col === filter));
     $('#grid').innerHTML = list.map(d => {
       const p = minPrice(d), ss = sizesOf(d), r = ss.filter(s => s.shape === 'round'), q = ss.filter(s => s.shape === 'rect'), out = d.stock != null && d.stock !== '' && d.stock < firstQty;
@@ -79,6 +79,7 @@
     $('#czForm').innerHTML = `
     <div><p class="ser" lang="en">${esc(d.name)}</p><p class="fine">${esc(d.code)}</p></div>
     <fieldset><legend>รูปแบบ</legend><div class="seg">${radio('mode', 'ready', S.mode, 'แบบสำเร็จรูป')}${radio('mode', 'custom', S.mode, 'เพิ่มชื่อร้านของคุณ', !d.custom)}</div></fieldset>
+    <fieldset><legend>ขนาด</legend>${grp('round', 'ทรงกลม (เส้นผ่านศูนย์กลาง)')}${grp('rect', 'แบบยาวสำหรับปิดกล่อง')}</fieldset>
     ${S.mode === 'custom' ? `<div class="stack">
       <label class="fld"><span>ชื่อร้าน</span><input id="cName" name="name" maxlength="${l.nameMax}" value="${esc(S.name)}" placeholder="เช่น มะลิ สตูดิโอ" autocomplete="organization"></label>
       <label class="fld"><span>Instagram <em>ไม่บังคับ</em></span><input id="cIg" name="ig" maxlength="${l.igMax + 1}" value="${esc(S.ig)}" placeholder="yourshop" autocapitalize="none" spellcheck="false"></label>
@@ -86,7 +87,6 @@
       <div class="msgs">${st.messages.map(m => `<button type="button" data-msg="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <fieldset><legend>ตัวอักษรชื่อร้าน</legend><div class="szs">${radio('font', 'sans', S.font, 'เรียบ')}${radio('font', 'serif', S.font, 'เซริฟ')}${radio('font', 'bold', S.font, 'หนา')}</div></fieldset>
       <fieldset><legend>สี <span class="cn" id="colN">${esc(colName())}</span></legend>${[['soft', 'อ่อนละมุน'], ['bright', 'สดใส'], ['deep', 'เข้ม']].map(([t, th]) => { const a = st.palettes.filter(p => p.on && (p.tone || 'bright') === t); return a.length ? `<p class="lb tone">${th}</p><div class="sw">${a.map(p => radio('color', p.id, curColor(), `<i class="vh">${esc(p.name)}</i>`, false, `--c:${esc(p.bg)}`)).join('')}</div>` : ''; }).join('')}</fieldset></div>` : ''}
-    <fieldset><legend>ขนาด</legend>${grp('round', 'ทรงกลม (เส้นผ่านศูนย์กลาง)')}${grp('rect', 'แบบยาวสำหรับปิดกล่อง')}</fieldset>
     <fieldset><legend>จำนวน</legend><div class="qts" id="qts"></div></fieldset>
     <div id="czOut" class="stack" aria-live="polite"></div>
     <p class="fine">วัสดุ: ${esc(st.material.name)}</p>`;

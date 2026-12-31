@@ -73,7 +73,7 @@
     collections: [
       { id: 'minimal', no: '01', name: 'Minimal', th: 'ตัวอักษรเรียบ จัดวางสะอาดตา ใช้ได้กับพัสดุทุกวัน', scene: 'glassine', on: true },
       { id: 'playful', no: '02', name: 'Playful', th: 'ตัวหนา สีสด ให้กล่องดูอารมณ์ดีตั้งแต่ยังไม่เปิด', scene: 'kraft', on: true },
-      { id: 'premium', no: '03', name: 'Premium', th: 'ตัวอักษรเซริฟ เหมาะกับกล่องของขวัญและเครื่องประดับ', scene: 'tissue', on: true },
+      { id: 'premium', no: '03', name: 'Premium', th: 'ตัวอักษรเซริฟ เหมาะกับกล่องของขวัญและเครื่องประดับ', scene: 'tissue', on: true, chip: false },
       { id: 'handmade', no: '04', name: 'Handmade', th: 'ลายมือเขียนและภาพวาดประกอบ', scene: 'glassine', on: false },
       { id: 'retro', no: '05', name: 'Retro', th: 'กลิ่นอายแสตมป์ไปรษณีย์ยุคเก่า', scene: 'kraft', on: false },
       { id: 'boxseal', no: '06', name: 'Box Seal', th: 'แถบยาวสำหรับปิดฝากล่องพัสดุ', scene: 'kraft', on: false }
