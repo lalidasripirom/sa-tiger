@@ -47,7 +47,7 @@
     const list = designs.filter(d => filter === 'all' || (filter === 'fav' ? fav.has(d.code) : d.col === filter));
     $('#grid').innerHTML = list.map(d => {
       const p = minPrice(d), ss = sizesOf(d), o = ss.filter(s => s.shape !== 'rect').sort((a, b) => a.w - b.w), shapes = [['round', 'กลม'], ['square', 'สี่เหลี่ยม'], ['heart', 'หัวใจ']].filter(x => o.some(s => s.shape === x[0])).map(x => x[1]), q = ss.filter(s => s.shape === 'rect'), out = d.stock != null && d.stock !== '' && d.stock < firstQty;
-      return `<article class="card"><button class="pic" data-select="${esc(d.code)}" aria-label="เลือกลาย ${esc(d.name)}">${pic(d)}</button>
+      return `<article class="card"><button class="pic" data-choose="${esc(d.code)}" aria-label="เลือกลาย ${esc(d.name)}">${pic(d)}</button>
       <button class="ib fav" data-fav="${esc(d.code)}" ${press(fav.has(d.code))} aria-label="บันทึก ${esc(d.name)} เป็นที่ชอบ"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11Z"/></svg></button>
       <h3>${esc(d.name)}</h3><p class="code">${esc(d.code)}</p>
       <p class="fine">${shapes.join(' ')}${o.length ? ` ${o[0].w / 10}–${o.at(-1).w / 10} ซม.` : ''}${q.length ? `${o.length ? ' และ' : ''}แบบยาว ${q.length} ขนาด` : ''}</p>
@@ -56,14 +56,15 @@
     }).join('') || `<div class="empty"><p>${filter === 'fav' ? 'ยังไม่มีลายที่บันทึกไว้ แตะรูปหัวใจบนลายที่ชอบได้เลย' : 'ยังไม่มีลายในคอลเลกชันนี้'}</p><button class="btn line" data-filter="all">ดูลายทั้งหมด</button></div>`;
   }
 
-  function addReady(d) { addItem({ code: d.code, size: defSize(d), qty: firstQty, custom: null }); openCart(); }
+  function addReady(d, sz) { addItem({ code: d.code, size: sz || defSize(d), qty: firstQty, custom: null }); openCart(); }
   /* กดเพิ่มลงตะกร้า: ถามก่อนว่าจะเอาแบบเดิมหรือใส่ชื่อร้าน */
-  function choose(d) {
-    const s = size(defSize(d)), it = { code: d.code, size: s.id, qty: firstQty }, a = SAPrice.line(st, { ...it, custom: null }), b = SAPrice.line(st, { ...it, custom: { name: 'x' } });
+  function choose(d, sz) {
+    if (!d.custom) return addReady(d, sz);
+    const s = size(sz || defSize(d)), it = { code: d.code, size: s.id, qty: firstQty }, a = SAPrice.line(st, { ...it, custom: null }), b = SAPrice.line(st, { ...it, custom: { name: 'x' } });
     const card = (attr, c, t, sub, p) => `<button class="pk" ${attr}>${SASticker.render(d, { size: s, store: st, custom: c }).svg}<span><b>${t}</b><small>${sub}</small>${p.error ? '' : `<small>${esc(s.label)} ${num(firstQty)} ดวง <strong>${baht(p.total)}</strong></small>`}</span></button>`;
     open(`<h2>อยากได้แบบไหน?</h2><div class="pks">
-      ${card(`data-addnow="${esc(d.code)}"`, null, 'สั่งซื้อข้อความตามแบบนี้เลย', 'เพิ่มลงตะกร้าทันที', a)}
-      ${card(`data-select="${esc(d.code)}" data-mode="custom"`, { name: S.name.trim() || 'ชื่อร้านของคุณ', font: S.font }, 'Custom ชื่อร้านฉัน', 'ใส่ชื่อร้าน เลือกสีและตัวอักษรเอง', b)}</div>
+      ${card(`data-addnow="${esc(d.code)}" data-isize="${esc(s.id)}"`, null, 'สั่งซื้อข้อความตามแบบนี้เลย', 'เพิ่มลงตะกร้าทันที', a)}
+      ${card(`data-select="${esc(d.code)}" data-isize="${esc(s.id)}"`, { name: S.name.trim() || 'ชื่อร้านของคุณ', font: S.font }, 'Custom ชื่อร้านฉัน', 'ใส่ชื่อร้าน เลือกสีและตัวอักษรเอง', b)}</div>
       <p class="fine pk-n">เปลี่ยนรูปทรง ขนาด และจำนวนได้ภายหลังทั้งสองแบบ</p>`, 'mini');
   }
 
@@ -86,7 +87,6 @@
     const d = byCode(S.code), l = st.limits, ss = sizesOf(d), sh = size(S.size).shape;
     $('#czForm').innerHTML = `
     <div><p class="ser" lang="en">${esc(d.name)}</p><p class="fine">${esc(d.code)}</p></div>
-    <fieldset><legend>รูปแบบ</legend><div class="seg">${radio('mode', 'ready', S.mode, 'แบบสำเร็จรูป')}${radio('mode', 'custom', S.mode, 'เพิ่มชื่อร้านของคุณ', !d.custom)}</div></fieldset>
     <fieldset><legend>รูปทรง</legend><div class="shp">${SHAPES.filter(x => ss.some(s => s.shape === x[0])).map(x => radio('shape', x[0], sh, `<i class="ic-${x[0]}" aria-hidden="true">${ICON[x[0]]}</i>${x[1]}`)).join('')}</div></fieldset>
     <fieldset><legend>ขนาด <span class="cn">${SHAPES.find(x => x[0] === sh)[2]}</span></legend><div class="szs">${ss.filter(s => s.shape === sh).map(s => radio('size', s.id, S.size, sizeText(s))).join('')}</div></fieldset>
     ${S.mode === 'custom' ? `<div class="stack">
@@ -137,12 +137,14 @@
     $('#strip').scrollLeft = x;
   }
   function drawCz() { if (!S.code) return; drawForm(); drawQty(); drawOut(); drawPreview(); drawStrip(); }
-  function pick(code, mode, scroll = true) {
+  function pick(code, scroll = true) {
     const d = byCode(code); if (!d) return;
-    S.code = code; S.approved = false; if (mode) S.mode = mode; if (!d.custom) S.mode = 'ready';
+    S.code = code; S.approved = false; S.mode = d.custom ? 'custom' : 'ready';
     if (!sizesOf(d).some(s => s.id === S.size)) S.size = defSize(d);
     drawCz(); SATrack.track('select_item', { items: [{ item_id: code }] });
-    if (scroll) { dlg.close(); $('.cz').scrollIntoView(); }
+    if (!scroll) return;
+    dlg.close(); const n = $('#cName'); if (!n) return $('.cz').scrollIntoView();
+    begin(); n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'center' }); // พาไปช่องชื่อร้าน พร้อมพิมพ์
   }
   let started = false;
   const begin = () => { if (!started) { started = true; SATrack.track('start_customization', { items: [{ item_id: S.code }] }); } };
@@ -151,7 +153,6 @@
     if (e.target.id === 'appr') { S.approved = e.target.checked; drawOut(); $('#appr').focus(); return; }
     if (!n) return;
     if (n !== 'qty') S.approved = false;
-    if (n === 'mode') { S.mode = e.target.value; S.edit && S.mode; drawCz(); $(`[name=mode][value=${S.mode}]`).focus(); if (S.mode === 'custom') begin(); return; }
     if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; if (n === 'color') $('#colN').textContent = colName(); begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') { drawStrip(); drawIdeas(); } }
     if (n === 'shape') {
       const a = sizesOf(byCode(S.code)).filter(s => s.shape === e.target.value), w = size(S.size);
@@ -222,7 +223,7 @@
       const sticks = list.map(([c, z, cu, x, y, rot]) => ({ d: byCode(c), size: size(z), cu, x, y, rot })).filter(k => k.d && k.size && sizesOf(k.d).includes(k.size)).map(k => ({ ...k, custom: k.cu && k.d.custom ? { name: nm, font: S.font } : null }));
       if (!sticks.length) return '';
       const m = sticks[0], ps = qtys.map(q => SAPrice.packPrice(st, m.d, m.size.id, q.n)).filter(p => p != null), zs = [...new Set(sticks.map(k => k.size.label))];
-      return `<button class="${wide ? 'wide' : ''}" data-select="${esc(m.d.code)}" data-isize="${esc(m.size.id)}" data-mode="${m.custom ? 'custom' : 'ready'}">${SASticker.compose(sc, cm, sticks, st)}<b>${esc(t)}</b><span>${esc(zs.join(' + '))}</span><span class="fine">${sticks.length > 1 ? 'เริ่มจากลาย ' : 'ลาย '}${esc(m.d.name)}${ps.length ? ` เริ่ม ${baht(Math.min(...ps))}` : ''}</span></button>`;
+      return `<button class="${wide ? 'wide' : ''}" data-${m.custom ? 'select' : 'choose'}="${esc(m.d.code)}" data-isize="${esc(m.size.id)}">${SASticker.compose(sc, cm, sticks, st)}<b>${esc(t)}</b><span>${esc(zs.join(' + '))}</span><span class="fine">${sticks.length > 1 ? 'เริ่มจากลาย ' : 'ลาย '}${esc(m.d.name)}${ps.length ? ` เริ่ม ${baht(Math.min(...ps))}` : ''}</span></button>`;
     }).join('');
     $('#ideaNote').textContent = (S.name.trim() ? '' : 'MALI STUDIO เป็นชื่อร้านสมมติ พิมพ์ชื่อร้านของคุณด้านบนแล้วภาพจะเปลี่ยนตาม ') + 'ภาพจำลองวางลายจริงบนบรรจุภัณฑ์ สัดส่วนโดยประมาณ ขนาดจริงยึดตามเซนติเมตร';
   }
@@ -482,10 +483,11 @@
     const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
-    if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select, d.mode || 'ready'); }
-    if (d.add) { const x = byCode(d.add); x.custom ? choose(x) : addReady(x); }
-    if (d.addnow) { dlg.close(); addReady(byCode(d.addnow)); }
-    if (d.pick) pick(d.pick, null, false);
+    if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select); }
+    if (d.add) { const x = byCode(d.add); choose(x); }
+    if (d.addnow) { dlg.close(); addReady(byCode(d.addnow), d.isize); }
+    if (d.pick) pick(d.pick, false);
+    if (d.choose) choose(byCode(d.choose), d.isize);
     if (d.view) { S.view = d.view; drawPreview(); }
     if (d.msg) { clearMiss(); S.msg = d.msg; S.approved = false; $('#cMsg').value = d.msg; begin(); drawPreview(); drawOut(); }
     if (d.size) { szSel = d.size; drawSizes(); }
@@ -505,7 +507,7 @@
   function route() {
     const ct = location.hash.match(/^#cart=([\w-]+)$/); if (ct) return takeCart(ct[1]);
     const m = location.hash.match(/^#(track|reorder|design)(?:=(.+))?$/); if (!m) return;
-    if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) pick(c, 'ready'); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
+    if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) choose(byCode(c)); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
   }
 
   drawGrid(); drawCz(); drawSizes(); drawIdeas(); drawContent(); saveCart();
