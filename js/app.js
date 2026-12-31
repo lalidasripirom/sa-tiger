@@ -45,9 +45,6 @@
   /* ---------- collections + gallery ---------- */
   let filter = 'all', fav = new Set(DB.get(DB.K.fav, []));
   function pic(d, sc) { return d.photos[0] ? `<img class="photo" src="${esc(d.photos[0])}" alt="${esc(d.name)}" loading="lazy">` : SASticker.mock(d, { size: { shape: 'round', w: 50, h: 50 }, store: st, scene: sc || scene(d) }); }
-  function drawCols() {
-    $('#cols').innerHTML = cols.map(c => { const d = designs.find(x => x.col === c.id); return `<button data-col="${esc(c.id)}">${pic(d, c.scene)}<b>${esc(c.name)}</b><span>${esc(c.th)}</span></button>`; }).join('');
-  }
   function drawGrid() {
     $('#filters').innerHTML = [['all', 'ทั้งหมด'], ...cols.map(c => [c.id, c.name]), ['fav', `ที่ชอบ (${[...fav].filter(byCode).length})`]].map(([id, t]) => `<button data-filter="${esc(id)}" ${press(id === filter)}>${esc(t)}</button>`).join('');
     const list = designs.filter(d => filter === 'all' || (filter === 'fav' ? fav.has(d.code) : d.col === filter));
@@ -141,7 +138,7 @@
     if (!n) return;
     if (n !== 'qty') S.approved = false;
     if (n === 'mode') { S.mode = e.target.value; S.edit && S.mode; drawCz(); $(`[name=mode][value=${S.mode}]`).focus(); if (S.mode === 'custom') begin(); return; }
-    if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') drawStrip(); }
+    if (['name', 'ig', 'msg', 'font', 'color'].includes(n)) { S[n] = e.target.value; begin(); drawPreview(); drawOut(); if (n === 'name' || n === 'font') { drawStrip(); drawIdeas(); } }
     if (n === 'size') { S.size = e.target.value; drawQty(); drawPreview(); drawOut(); }
     if (n === 'qty') { S.qty = +e.target.value; drawOut(); }
   });
@@ -164,6 +161,31 @@
     $('#szPic').innerHTML = SASticker.mock(d, { size: s, store: st, scale: true });
     const has = s => s.on && designs.some(d => sizesOf(d).includes(s)), g = sh => st.sizes.filter(s => s.shape === sh && has(s)).map(s => `<button data-size="${s.id}" ${press(s.id === szSel)}>${esc(s.label)}</button>`).join('');
     $('#szPick').innerHTML = ['round', 'rect'].map(sh => g(sh) ? `<div class="chips">${g(sh)}</div>` : '').join('');
+  }
+
+  /* ---------- packaging ideas ---------- */
+  // [ภาพ, ชื่อภาพ, ซม.→%, กว้างสองช่อง, [[ลาย, ขนาด, ใส่ชื่อร้าน, x, y, องศา], …]] ดวงแรกคือดวงที่ลูกค้าจะได้เมื่อแตะ
+  const IDEAS = [
+    ['mailer', 'กล่องไปรษณีย์', 2.2, 1, [['PL-04', 's5x15', 1]]],
+    ['kraft', 'กล่องคราฟต์ใบเล็ก', 7.8, 0, [['PL-03', 'r5', 0]]],
+    ['tissue', 'ห่อกระดาษทิชชู่', 7.5, 0, [['PR-01', 'r7', 1]]],
+    ['glassine', 'ซองกระดาษแก้ว', 7.3, 0, [['MN-01', 'r6', 1]]],
+    ['kraft', 'กล่องคราฟต์ใบใหญ่', 3.75, 0, [['MN-02', 's5x12', 1]]],
+    ['mailer', 'กล่องไปรษณีย์ ผสมหลายไซส์', 2.2, 1, [['PL-01', 'r7', 0, 38, 36, 4], ['PL-02', 'r5', 0, 56, 33, 18], ['PL-03', 'r4', 0, 52, 55, 8], ['PR-02', 'r3', 0, 66, 50, 20], ['MN-04', 'r3', 0, 32, 58, 2]]],
+    ['tissue', 'ห่อของขวัญ', 7.5, 0, [['PR-04', 'r6', 1]]],
+    ['kraft', 'กล่องคราฟต์ แบบแถบ', 3.75, 0, [['PL-02', 's4x10', 1, 50, 40]]],
+    ['glassine', 'ซองเครื่องประดับ', 7.3, 0, [['PR-03', 'r6', 0]]],
+    ['kraft', 'กล่องคราฟต์ ผสมสองไซส์', 5, 0, [['MN-03', 'r7', 0, 46, 42, 4], ['PL-01', 'r3', 0, 68, 63, 12]]]
+  ];
+  function drawIdeas() {
+    const nm = S.name.trim() || 'MALI STUDIO';
+    $('#ideaGrid').innerHTML = IDEAS.map(([sc, t, cm, wide, list]) => {
+      const sticks = list.map(([c, z, cu, x, y, rot]) => ({ d: byCode(c), size: size(z), cu, x, y, rot })).filter(k => k.d && k.size && sizesOf(k.d).includes(k.size)).map(k => ({ ...k, custom: k.cu && k.d.custom ? { name: nm, font: S.font } : null }));
+      if (!sticks.length) return '';
+      const m = sticks[0], ps = qtys.map(q => SAPrice.packPrice(st, m.d, m.size.id, q.n)).filter(p => p != null), zs = [...new Set(sticks.map(k => k.size.label))];
+      return `<button class="${wide ? 'wide' : ''}" data-select="${esc(m.d.code)}" data-isize="${esc(m.size.id)}" data-mode="${m.custom ? 'custom' : 'ready'}">${SASticker.compose(sc, cm, sticks, st)}<b>${esc(t)}</b><span>${esc(zs.join(' + '))}</span><span class="fine">${sticks.length > 1 ? 'เริ่มจากลาย ' : 'ลาย '}${esc(m.d.name)}${ps.length ? ` เริ่ม ${baht(Math.min(...ps))}` : ''}</span></button>`;
+    }).join('');
+    $('#ideaNote').textContent = (S.name.trim() ? '' : 'MALI STUDIO เป็นชื่อร้านสมมติ พิมพ์ชื่อร้านของคุณด้านบนแล้วภาพจะเปลี่ยนตาม ') + 'ภาพจำลองวางลายจริงบนบรรจุภัณฑ์ สัดส่วนโดยประมาณ ขนาดจริงยึดตามเซนติเมตร';
   }
 
   /* ---------- cart ---------- */
@@ -337,11 +359,10 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
     if (d.ba) { baSel = d.ba; drawBA(); }
-    if (d.col) { filter = d.col; drawGrid(); $('#shop').scrollIntoView(); }
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
     if (d.quick) quick(d.quick);
-    if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; pick(d.select, d.mode || 'ready'); }
+    if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select, d.mode || 'ready'); }
     if (d.add) { const x = byCode(d.add); addItem({ code: x.code, size: defSize(x), qty: firstQty, custom: null }); openCart(); }
     if (d.pick) pick(d.pick, null, false);
     if (d.view) { S.view = d.view; drawPreview(); }
@@ -365,9 +386,9 @@
     if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) quick(c); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
   }
 
-  drawBA(); drawCols(); drawGrid(); drawCz(); drawSizes(); drawContent(); saveCart();
+  drawBA(); drawGrid(); drawCz(); drawSizes(); drawIdeas(); drawContent(); saveCart();
   if (SATrack.configured && !SATrack.consent()) $('#consent').hidden = false;
   window.addEventListener('hashchange', route); route();
   // วาดใหม่เมื่อฟอนต์มาครบ เพื่อให้การวัดขนาดตัวอักษรแม่นยำ
-  let ft; document.fonts.addEventListener('loadingdone', () => { clearTimeout(ft); ft = setTimeout(() => { drawBA(); drawCols(); drawGrid(); drawPreview(); drawStrip(); drawSizes(); if (document.activeElement?.id !== 'appr') drawOut(); }, 80); });
+  let ft; document.fonts.addEventListener('loadingdone', () => { clearTimeout(ft); ft = setTimeout(() => { drawBA(); drawGrid(); drawPreview(); drawStrip(); drawSizes(); drawIdeas(); if (document.activeElement?.id !== 'appr') drawOut(); }, 80); });
 })();

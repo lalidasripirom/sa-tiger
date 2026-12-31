@@ -10,17 +10,25 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const color = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#222222';
   const isThai = s => /[\u0E00-\u0E7F]/.test(s);
-  const ctx = document.createElement('canvas').getContext('2d');
+  // วัดจากข้อความจริงด้วยค่า opsz เดียวกับที่แสดงและพิมพ์ ไม่เช่นนั้น Fraunces จะกว้างกว่าที่วัดได้
+  const OPSZ = `font-variation-settings:'opsz' 36`;
+  const ruler = document.createElement('span'), cache = new Map();
+  ruler.setAttribute('aria-hidden', 'true'); document.body.append(ruler);
+  document.fonts.addEventListener('loadingdone', () => cache.clear());
   function width(t, f, size, ls) {
     const [fam, w, st] = F[f] || F.sans;
-    ctx.font = `${st} ${w} 100px ${fam}`;
-    return ctx.measureText(t).width * size / 100 + (ls || 0) * size * [...t].length;
+    const key = f + '|' + t;
+    if (!cache.has(key)) {
+      ruler.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none;contain:layout;font:${st} ${w} 100px ${fam};${fam.startsWith('Fraunces') ? OPSZ : ''}`;
+      ruler.textContent = t; cache.set(key, ruler.getBoundingClientRect().width); ruler.textContent = '';
+    }
+    return cache.get(key) * size / 100 + (ls || 0) * size * [...t].length;
   }
   const chord = (y, r) => 2 * Math.sqrt(Math.max(0, r * r - (y - 100) ** 2));
 
   function text(t, f, size, x, y, fill, anchor, ls, role) {
     const [fam, w, st] = F[f] || F.sans;
-    return `<text x="${x}" y="${y}" font-family="${esc(fam)}" font-weight="${w}" font-style="${st}" font-size="${size.toFixed(2)}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${(ls * size).toFixed(2)}"` : ''}${role ? ` data-role="${role}"` : ''}>${esc(t)}</text>`;
+    return `<text x="${x}" y="${y}" font-family="${esc(fam)}" font-weight="${w}" font-style="${st}" font-size="${size.toFixed(2)}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${(ls * size).toFixed(2)}"` : ''}${role ? ` data-role="${role}"` : ''}${fam.startsWith('Fraunces') ? ` style="${OPSZ}"` : ''}>${esc(t)}</text>`;
   }
 
   /* opt: {size:{shape,w,h}, custom, store, bare} → {svg, inner, w, h, issues:[{level,msg}]} */
@@ -73,6 +81,7 @@
   const SCENES = {
     kraft: { img: 'assets/pack-kraft.webp', w: 560, h: 700, x: 50.2, y: 49.4, d: 54.5, rot: 4, cm: 3.75, alt: 'กล่องคราฟต์' },
     glassine: { img: 'assets/pack-glassine.webp', w: 530, h: 662, x: 53.2, y: 46.7, d: 51, rot: -6, alt: 'ซองกระดาษแก้ว' },
+    mailer: { img: 'assets/pack-mailer.webp', w: 1270, h: 794, x: 48.5, y: 45, d: 26, rot: 12, cm: 2.2, alt: 'กล่องไปรษณีย์' },
     tissue: { img: 'assets/pack-tissue.webp', w: 560, h: 700, x: 52.9, y: 52.6, d: 52.8, rot: 3, alt: 'ห่อกระดาษทิชชู่' }
   };
   /* ภาพจำลอง: วางลายจริงบนภาพบรรจุภัณฑ์ scale=true จะวางตามสัดส่วนบนกล่องกว้างราว 20 ซม. */
@@ -81,6 +90,12 @@
     const s = SCENES[rect || opt.scale ? 'kraft' : opt.scene] || SCENES.kraft;
     const w = opt.scale ? opt.size.w / 10 * s.cm : rect ? 66 : s.d;
     return `<div class="mock"><img src="${s.img}" width="${s.w}" height="${s.h}" alt="${s.alt}ติดสติกเกอร์" loading="${opt.eager ? 'eager' : 'lazy'}"><div class="stk" style="left:${s.x}%;top:${s.y}%;width:${w}%;transform:translate(-50%,-50%) rotate(${s.rot}deg)">${r.svg}</div></div>`;
+  }
+
+  /* ภาพไอเดีย: วางหลายดวงหลายขนาด cm = ความกว้าง 1 ซม. เป็น % ของภาพ */
+  function compose(sceneId, cm, sticks, store) {
+    const s = SCENES[sceneId];
+    return `<div class="mock"><img src="${s.img}" width="${s.w}" height="${s.h}" alt="${s.alt}ติดสติกเกอร์" loading="lazy">${sticks.map(k => `<div class="stk" style="left:${k.x ?? s.x}%;top:${k.y ?? s.y}%;width:${k.size.w / 10 * cm}%;transform:translate(-50%,-50%) rotate(${k.rot ?? s.rot}deg)">${render(k.d, { size: k.size, custom: k.custom, store }).svg}</div>`).join('')}</div>`;
   }
 
   /* ไฟล์งานพิมพ์: หน่วยมิลลิเมตรจริง แยกชั้น bleed / artwork / safe / cut */
@@ -98,5 +113,5 @@
 <g id="${esc(print.cutName).replace(/\s/g, '-')}" fill="none" stroke="#FF00FF" stroke-width=".1">${cut}</g>
 </svg>`;
   }
-  g.SASticker = { render, mock, production, esc, isThai, SCENES };
+  g.SASticker = { render, mock, compose, production, esc, isThai, SCENES };
 })(window);
