@@ -2,11 +2,13 @@
 (function (g) {
   const ROUND = [['r3', 3], ['r4', 4], ['r5', 5], ['r6', 6], ['r7', 7]];
   const SQUARE = [['q3', 3], ['q4', 4], ['q5', 5], ['q6', 6], ['q7', 7]], HEART = [['h3', 3], ['h4', 4], ['h5', 5], ['h6', 6], ['h7', 7]];
+  const OVAL = [['o3', 3], ['o4', 4], ['o5', 5], ['o6', 6], ['o7', 7]]; // วงรีแนวนอน สูง 70% ของกว้าง
   const RECT = [['s3x8', 3, 8], ['s4x10', 4, 10], ['s5x12', 5, 12], ['s5x15', 5, 15]];
   const sizes = [
     ...ROUND.map(([id, d]) => ({ id, shape: 'round', w: d * 10, h: d * 10, label: `กลม ${d} ซม.`, on: true })),
     ...SQUARE.map(([id, d]) => ({ id, shape: 'square', w: d * 10, h: d * 10, label: `สี่เหลี่ยม ${d} × ${d} ซม.`, on: true })),
     ...HEART.map(([id, d]) => ({ id, shape: 'heart', w: d * 10, h: d * 10, label: `หัวใจ ${d} ซม.`, on: true })),
+    ...OVAL.map(([id, d]) => ({ id, shape: 'oval', w: d * 10, h: d * 7, label: `วงรี ${d} × ${d * 7 / 10} ซม.`, on: true })),
     ...RECT.map(([id, h, w]) => ({ id, shape: 'rect', w: w * 10, h: h * 10, label: `ยาว ${h} × ${w} ซม.`, on: true }))
   ];
   const quantities = [
@@ -17,11 +19,11 @@
   // ราคาตัวอย่างสำหรับโหมดพัฒนาเท่านั้น
   const base = { 100: 99, 300: 239, 500: 349, 1000: 599, 3000: 1590 };
   const factor = { r3: 1, r4: 1.2, r5: 1.45, r6: 1.75, r7: 2.1, s3x8: 1.6, s4x10: 2.1, s5x12: 2.7, s5x15: 3.2 };
-  for (const [id, d] of [...SQUARE, ...HEART]) factor[id] = factor['r' + d]; // ตั้งต้นเท่าทรงกลมขนาดเดียวกัน
+  for (const [id, d] of [...SQUARE, ...HEART, ...OVAL]) factor[id] = factor['r' + d]; // ตั้งต้นเท่าทรงกลมขนาดเดียวกัน
   const prices = {};
   for (const s in factor) { prices[s] = {}; for (const q in base) prices[s][q] = Math.round(base[q] * factor[s] / 10) * 10 - 1; }
 
-  const R = [...ROUND, ...SQUARE, ...HEART].map(x => x[0]), S = RECT.map(x => x[0]);
+  const R = [...ROUND, ...SQUARE, ...HEART, ...OVAL].map(x => x[0]), S = RECT.map(x => x[0]);
   const L = (t, f, s, y) => ({ t, f, s, y });
   const d = (code, col, name, bg, ink, ring, small, lines, rect) => ({
     code, col, name, bg, ink, ring, small, lines, rect: rect || null,

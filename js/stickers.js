@@ -59,8 +59,8 @@
     const pal = c && c.color ? d.pal || st.palettes.find(p => p.id === c.color) : null;
     const bg = color((pal || base).bg), ink = color((pal || base).ink), lim = st.limits, issues = [];
     const fnt = c && F[c.font] ? c.font : 'sans';
-    const shape = rect ? 'rect' : ['square', 'heart'].includes(sz.shape) ? sz.shape : 'round', heart = shape === 'heart', square = shape === 'square';
-    const W = rect ? 100 * sz.w / sz.h : 200, H = rect ? 100 : 200, mm = sz.h / H;
+    const shape = rect ? 'rect' : ['square', 'heart', 'oval'].includes(sz.shape) ? sz.shape : 'round', heart = shape === 'heart', square = shape === 'square', oval = shape === 'oval';
+    const W = rect ? 100 * sz.w / sz.h : 200, H = rect ? 100 : oval ? 140 : 200, mm = sz.h / H;
     let out = '';
     const fit = (t, f, pref, max, what, ls) => {
       const w = width(t, f, pref, ls), s = Math.min(pref, pref * max / Math.max(1, w)), real = s * mm, min = Number(isThai(t) ? lim.minThai : lim.minLatin);
@@ -83,11 +83,12 @@
       for (let i = 0; i < 3; i++) out += `<circle cx="${sx + i * 8}" cy="${c ? 38 : 44}" r="1.7" fill="${ink}"/>`;
     } else {
       // เส้นขอบแต่ละทรง ห่างขอบ m หน่วย
-      const line = (m, w, col) => square ? `<rect x="${m}" y="${m}" width="${200 - 2 * m}" height="${200 - 2 * m}" rx="${Math.max(2, 10 - m)}" fill="none" stroke="${col}" stroke-width="${w}"/>` : heart ? `<path d="${heartIn(m)}" fill="none" stroke="${col}" stroke-width="${w}"/>` : `<circle cx="100" cy="100" r="${100 - m}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+      const line = (m, w, col) => square ? `<rect x="${m}" y="${m}" width="${200 - 2 * m}" height="${200 - 2 * m}" rx="${Math.max(2, 10 - m)}" fill="none" stroke="${col}" stroke-width="${w}"/>` : heart ? `<path d="${heartIn(m)}" fill="none" stroke="${col}" stroke-width="${w}"/>` : oval ? `<ellipse cx="100" cy="70" rx="${100 - m}" ry="${70 - m}" fill="none" stroke="${col}" stroke-width="${w}"/>` : `<circle cx="100" cy="100" r="${100 - m}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
       // หัวใจแคบลงด้านล่าง จึงย่อและยกข้อความขึ้น
-      const Y = y => heart ? 81 + (y - 100) * .8 : y, Z = heart ? .84 : 1;
-      const room = (y, s, m) => square ? 200 - 2 * m : heart ? Math.min(heartChord(y + 2, m), y - s * .7 > 34 ? heartChord(y - s * .7, m) : 1e9) : null;
-      out += square ? `<rect x="0" y="0" width="200" height="200" rx="10" fill="${bg}"/>` : heart ? `<path d="${heartPath()}" fill="${bg}"/>` : `<circle cx="100" cy="100" r="100" fill="${bg}"/>`;
+      const Y = y => heart ? 81 + (y - 100) * .8 : oval ? 70 + (y - 104) * .7 : y, Z = heart ? .84 : oval ? .73 : 1;
+      const wide = (y, m) => Math.max(1, 200 * Math.sqrt(Math.max(0, 1 - ((y - 70) / 70) ** 2)) - 2 * m);
+      const room = (y, s, m) => square ? 200 - 2 * m : heart ? Math.min(heartChord(y + 2, m), y - s * .7 > 34 ? heartChord(y - s * .7, m) : 1e9) : oval ? Math.min(wide(y + 1, m), wide(y - s * .7, m)) : null;
+      out += square ? `<rect x="0" y="0" width="200" height="200" rx="10" fill="${bg}"/>` : heart ? `<path d="${heartPath()}" fill="${bg}"/>` : oval ? `<ellipse cx="100" cy="70" rx="100" ry="70" fill="${bg}"/>` : `<circle cx="100" cy="100" r="100" fill="${bg}"/>`;
       if (d.ring === 'thin') out += line(2, 1.4, ink);
       if (d.ring === 'inset') out += line(9, 1.6, ink);
       if (d.ring === 'double') { const rc = pal || ink === '#222222' ? ink : '#FFE58A'; out += line(6, 1.4, rc) + line(10.5, 1.4, rc); }
@@ -95,10 +96,10 @@
       const up = (extras.length === 2 ? 15 : extras.length ? 8 : 0) * (heart ? .1 : 1);
       for (const l of d.lines) { const y = Y(l.y - up), s = l.s * Z; out += text(l.t, l.f, fit(l.t, l.f, s, room(y, s, d.ring === 'none' ? 18 : 24) ?? chord(l.y > 100 ? y : y - s * .7, 82)), 100, +y.toFixed(2), ink, 'middle'); }
       if (c) {
-        const n = c.name.trim(), y = Y(149 - up) + (heart ? 4 : 0), step = heart ? 13 : 14;
+        const n = c.name.trim(), y = Y(149 - up) + (heart ? 4 : oval ? 2 : 0), step = heart ? 13 : oval ? 11 : 14;
         out += text(n, fnt, fit(n, fnt, 18 * Z, room(y + 1, 18 * Z, 17) ?? chord(y + 3, 85), 'ชื่อร้าน'), 100, +y.toFixed(2), ink, 'middle', 0, 'name');
-        extras.forEach(([t, s, what], i) => { const yy = y + (heart ? 14 : 16) + i * step; out += text(t, 'light', fit(t, 'light', s, room(yy, s, 15) ?? chord(yy + 2, 85), what), 100, +yy.toFixed(2), ink, 'middle', 0, 'extra'); });
-      } else out += text(d.small, 'sans', 10, 100, Y(152), ink, 'middle', .05);
+        extras.forEach(([t, s, what], i) => { const yy = y + (heart ? 14 : oval ? 12 : 16) + i * step; out += text(t, 'light', fit(t, 'light', s, room(yy, s, 15) ?? chord(yy + 2, 85), what), 100, +yy.toFixed(2), ink, 'middle', 0, 'extra'); });
+      } else out += text(d.small, 'sans', oval ? 8.5 : 10, 100, Y(152), ink, 'middle', .05);
     }
     const label = c ? `${d.name} ใส่ชื่อ ${c.name}` : `ลาย ${d.name}`;
     const svg = `<svg class="sticker is-${shape}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${out}</svg>`;
@@ -129,7 +130,8 @@
   function production(d, size, custom, store, print) {
     const r = render(d, { size, custom, store }), b = Number(print.bleed), sf = Number(print.safe), k = size.h / r.h, w = size.w, h = size.h;
     const box = (o, rx, a = '') => `<rect x="${-o}" y="${-o}" width="${w + 2 * o}" height="${h + 2 * o}" rx="${Math.max(0, rx)}" ${a}/>`, rx = 10 * k, ht = (p, a = '') => `<path transform="scale(${k})" d="${p}" ${a}/>`;
-    const special = { square: [box(0, rx), box(-sf, rx - sf), box(b, rx + b, `fill="${r.bg}"`)], heart: [ht(heartPath(), `stroke-width="${.1 / k}"`), ht(heartIn(sf / k), `stroke-width="${.1 / k}"`), ht(heartPath(), `fill="${r.bg}" stroke="${r.bg}" stroke-width="${2 * b / k}" stroke-linejoin="round"`)] }[r.shape];
+    const el = (o, a = '') => `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 + o}" ry="${h / 2 + o}" ${a}/>`;
+    const special = { oval: [el(0), el(-sf), el(b, `fill="${r.bg}"`)], square: [box(0, rx), box(-sf, rx - sf), box(b, rx + b, `fill="${r.bg}"`)], heart: [ht(heartPath(), `stroke-width="${.1 / k}"`), ht(heartIn(sf / k), `stroke-width="${.1 / k}"`), ht(heartPath(), `fill="${r.bg}" stroke="${r.bg}" stroke-width="${2 * b / k}" stroke-linejoin="round"`)] }[r.shape];
     const cut = special ? special[0] : r.rect ? `<rect x="0" y="0" width="${w}" height="${h}"/>` : `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}"/>`;
     const safe = special ? special[1] : r.rect ? `<rect x="${sf}" y="${sf}" width="${w - 2 * sf}" height="${h - 2 * sf}"/>` : `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - sf}"/>`;
     const bleed = special ? special[2] : r.rect ? `<rect x="${-b}" y="${-b}" width="${w + 2 * b}" height="${h + 2 * b}" fill="${r.bg}"/>` : `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 + b}" fill="${r.bg}"/>`;

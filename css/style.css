@@ -57,7 +57,7 @@ button{cursor:pointer}
 
 .mock{position:relative;overflow:hidden;aspect-ratio:4/5;background:#c79f73}.mock>img{width:100%;height:100%;object-fit:cover}
 .stk{position:absolute}.sticker{display:block;width:100%;height:auto;overflow:hidden}
-.stk .sticker{filter:drop-shadow(0 1px 1px #0005)}.is-round{border-radius:50%}.stk .is-rect{border-radius:2px}.is-heart{overflow:visible}
+.stk .sticker{filter:drop-shadow(0 1px 1px #0005)}.is-round,.is-oval{border-radius:50%}.stk .is-rect{border-radius:2px}.is-heart{overflow:visible}
 .flat{aspect-ratio:4/5;display:grid;place-items:center;background:var(--w);padding:9%}.flat .sticker:not(.is-rect){filter:drop-shadow(0 0 1px #0006)}
 
 #ideas{border-top:1.5px solid var(--k)}
@@ -67,10 +67,13 @@ button{cursor:pointer}
 .ideas b{font-size:18px}.ideas button:hover b{text-decoration:underline;text-underline-offset:4px}
 
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;margin-bottom:32px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px}
 .card{display:flex;flex-direction:column;position:relative}
-.card .pic{border:0;padding:0;background:none;display:block;width:100%;border-radius:6px;overflow:hidden}
-.card .fav{position:absolute;top:6px;right:6px;background:var(--i)}.fav svg{width:22px}.fav[aria-pressed=true] svg{fill:var(--o)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;padding:14px 10px 10px;border-radius:10px;background:#E3C8A2}
+.tile{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:8px;border:0;padding:10px 8px;border-radius:10px;background:none;font-size:15px;font-weight:500}.tile .sticker{width:min(100%,150px);filter:drop-shadow(0 2px 2px #0004);transition:transform .18s ease-out}
+@media(hover:hover){.tile:hover .sticker{transform:scale(1.06) rotate(-3deg)}.tile:hover span{text-decoration:underline;text-underline-offset:4px}}
+.card .pic{margin-bottom:10px;border:0;padding:0;background:none;display:block;width:100%;border-radius:6px;overflow:hidden}
+.ct{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.card .fav{flex:none;margin:6px -8px 0 0}.fav svg{width:22px}.fav[aria-pressed=true] svg{fill:var(--o)}
 .card h3{margin-top:12px;font:600 21px/1.25 var(--ser)}.card .code{font-size:14px;color:var(--mut)}
 .card .pr{margin:4px 0 12px}.card .pr b{font-size:18px}
 .card .act{margin-top:auto;display:grid;gap:2px}.card .btn{padding:8px 10px;min-height:44px}
@@ -154,14 +157,14 @@ dialog{border:0;padding:0;color:inherit;background:var(--i);max-width:none;max-h
 @media(max-width:1000px){
  .menu{display:grid}.top{justify-content:space-between}
  .top nav{position:absolute;top:100%;left:0;right:0;background:var(--i);border-bottom:1.5px solid var(--k);padding:8px 24px 20px;display:none;flex-direction:column;gap:0}.top nav.open{display:flex}.top nav a{padding:13px 0;font-size:18px;border-bottom:1px solid var(--ln)}
- .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.how,.info{grid-template-columns:1fr 1fr}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.how,.info{grid-template-columns:1fr 1fr}
 }
 @media(max-width:760px){
  .slip{grid-template-columns:minmax(0,1fr);gap:20px}.slip>.stack{order:-1}
  .hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero picture{order:-1}.hero img{position:static;aspect-ratio:2/1}.hero-t{padding:20px 16px 32px;gap:12px}.ctas{justify-items:stretch;gap:12px;margin-top:22px}.cta{gap:12px;min-height:80px;padding:10px 12px}.cta-s i{width:66px}.cta-t b{font-size:clamp(20px,6.4vw,27px)}.cta-t small{font-size:14px}.cta-a{width:44px;height:44px;margin-left:0}.cta2{justify-content:center}
  h1{font-size:clamp(42px,13vw,66px)}
  .sizes,.cz,.co,#faq{grid-template-columns:minmax(0,1fr)}
- .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.card h3{font-size:18px}.card .btn{font-size:15px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:36px}.card h3{font-size:18px}.card .btn{font-size:15px}
  .pv{position:static}#pvMain{max-width:none}
  .buybar{display:flex}footer{grid-template-columns:minmax(0,1fr);padding-bottom:130px}
  .ideas{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.ideas b{font-size:16px}
