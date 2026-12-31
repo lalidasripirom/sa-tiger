@@ -37,16 +37,6 @@
   $('#ctaS').innerHTML = ['PL-02', 'PL-03'].map(c => byCode(c)).concat(designs).filter(Boolean).slice(0, 2).map(x => `<i>${SASticker.render(x, { store: st }).svg}</i>`).join('');
   $('#ctaN').textContent = `${designs.length} ลาย เริ่มต้น ${num(firstQty)} ดวง`;
 
-  /* ---------- before / after ---------- */
-  const baList = designs.filter(d => d.photos.length === 0).filter((d, i, a) => a.findIndex(x => x.col === d.col) === i);
-  let baSel = (baList.find(d => d.col === 'playful') || designs[0] || {}).code;
-  function drawBA() {
-    const d = byCode(baSel); if (!d) return;
-    $('#baAfter').innerHTML = SASticker.mock(d, { size: size('r5'), store: st, scene: 'kraft' });
-    $('#baPick').innerHTML = baList.map(x => `<button data-ba="${esc(x.code)}" ${press(x.code === baSel)}>${esc((cols.find(c => c.id === x.col) || x).name)}</button>`).join('');
-  }
-  $('#baRange').oninput = e => $('#ba').style.setProperty('--p', e.target.value + '%');
-
   /* ---------- collections + gallery ---------- */
   let filter = 'all', fav = new Set(DB.get(DB.K.fav, []));
   function pic(d, sc) { return d.photos[0] ? `<img class="photo" src="${esc(d.photos[0])}" alt="${esc(d.name)}" loading="lazy">` : SASticker.mock(d, { size: { shape: 'round', w: 50, h: 50 }, store: st, scene: sc || scene(d) }); }
@@ -424,7 +414,6 @@
   /* ---------- global events ---------- */
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
-    if (d.ba) { baSel = d.ba; drawBA(); }
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
     if (d.quick) quick(d.quick);
@@ -452,9 +441,9 @@
     if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) quick(c); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
   }
 
-  drawBA(); drawGrid(); drawCz(); drawSizes(); drawIdeas(); drawContent(); saveCart();
+  drawGrid(); drawCz(); drawSizes(); drawIdeas(); drawContent(); saveCart();
   if (SATrack.configured && !SATrack.consent()) $('#consent').hidden = false;
   window.addEventListener('hashchange', route); route();
   // วาดใหม่เมื่อฟอนต์มาครบ เพื่อให้การวัดขนาดตัวอักษรแม่นยำ
-  let ft; document.fonts.addEventListener('loadingdone', () => { clearTimeout(ft); ft = setTimeout(() => { drawBA(); drawGrid(); drawPreview(); drawStrip(); drawSizes(); drawIdeas(); if (document.activeElement?.id !== 'appr') drawOut(); }, 80); });
+  let ft; document.fonts.addEventListener('loadingdone', () => { clearTimeout(ft); ft = setTimeout(() => { drawGrid(); drawPreview(); drawStrip(); drawSizes(); drawIdeas(); if (document.activeElement?.id !== 'appr') drawOut(); }, 80); });
 })();
