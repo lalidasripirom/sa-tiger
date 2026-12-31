@@ -132,7 +132,6 @@ dialog{border:0;padding:0;color:inherit;background:var(--i);max-width:none;max-h
 #dlg .x{position:sticky;top:8px;float:right;margin:8px 8px 0 0;background:var(--i);z-index:3}
 #dlgBody{padding:clamp(20px,4vw,48px)}#dlgBody h2{margin-bottom:16px;font-size:clamp(28px,3.4vw,40px)}
 .pre{white-space:pre-line}
-.qv{display:grid;grid-template-columns:1fr 1fr;gap:32px}.qv>div{display:grid;gap:14px;align-content:start}.qv .mock,.qv .flat{border-radius:6px}
 .slip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;margin-top:20px}.slip-i{width:100%;height:auto;border:1.5px solid var(--ln);border-radius:6px;-webkit-touch-callout:default}.slip-o{list-style:decimal;padding-left:1.3em;display:grid;gap:6px}.slip-f{margin:0}.slip-f figcaption{text-align:center;margin-top:8px}.slip-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.slip-q svg{display:block;width:100%;max-width:240px;height:auto;margin:0 auto 6px;border-radius:6px}.slip-q{margin:0;text-align:center;justify-self:center}.slip-q img{display:block;margin:0 auto 6px}.slip-q img{width:min(240px,100%);height:auto;border-radius:6px}
 .co{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,4vw,56px);align-items:start}
 .co form{display:grid;gap:18px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.co aside{background:var(--w);padding:20px;border-radius:8px;display:grid;gap:14px}
@@ -155,7 +154,7 @@ dialog{border:0;padding:0;color:inherit;background:var(--i);max-width:none;max-h
  .slip{grid-template-columns:minmax(0,1fr);gap:20px}.slip>.stack{order:-1}
  .hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero picture{order:-1}.hero img{position:static;aspect-ratio:2/1}.hero-t{padding:20px 16px 32px;gap:12px}.ctas{justify-items:stretch;gap:12px;margin-top:22px}.cta{gap:12px;min-height:80px;padding:10px 12px}.cta-s i{width:66px}.cta-t b{font-size:clamp(20px,6.4vw,27px)}.cta-t small{font-size:14px}.cta-a{width:44px;height:44px;margin-left:0}.cta2{justify-content:center}
  h1{font-size:clamp(42px,13vw,66px)}
- .sizes,.cz,.co,.qv,#faq{grid-template-columns:minmax(0,1fr)}
+ .sizes,.cz,.co,#faq{grid-template-columns:minmax(0,1fr)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.card h3{font-size:18px}.card .btn{font-size:15px}
  .pv{position:static}#pvMain{max-width:none}
  .buybar{display:flex}footer{grid-template-columns:minmax(0,1fr);padding-bottom:130px}

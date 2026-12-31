@@ -52,15 +52,8 @@
       <h3>${esc(d.name)}</h3><p class="code">${esc(d.code)}</p>
       <p class="fine">${shapes.join(' ')}${o.length ? ` ${o[0].w / 10}–${o.at(-1).w / 10} ซม.` : ''}${q.length ? `${o.length ? ' และ' : ''}แบบยาว ${q.length} ขนาด` : ''}</p>
       <p class="pr">${isFinite(p) ? `เริ่ม <b>${baht(p)}</b>` : 'ยังไม่ตั้งราคา'}</p>
-      <div class="act"><button class="btn" data-add="${esc(d.code)}" ${out || !isFinite(p) ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button><button class="lnk" data-quick="${esc(d.code)}">ดูตัวอย่าง</button></div></article>`;
+      <div class="act"><button class="btn" data-add="${esc(d.code)}" ${out || !isFinite(p) ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button></div></article>`;
     }).join('') || `<div class="empty"><p>${filter === 'fav' ? 'ยังไม่มีลายที่บันทึกไว้ แตะรูปหัวใจบนลายที่ชอบได้เลย' : 'ยังไม่มีลายในคอลเลกชันนี้'}</p><button class="btn line" data-filter="all">ดูลายทั้งหมด</button></div>`;
-  }
-  function quick(code) {
-    const d = byCode(code); if (!d) return;
-    SATrack.track('view_item', { items: [{ item_id: d.code }] });
-    open(`<div class="qv"><div>${pic(d)}</div><div><h2>${esc(d.name)}</h2><p>${esc(d.code)}</p><div class="flat">${SASticker.render(d, { store: st }).svg}</div>
-      <p>ขนาด: ${SHAPES.map(x => [x[1], sizesOf(d).filter(s => s.shape === x[0])]).filter(x => x[1].length).map(x => `${x[0]} ${x[1].map(s => sizeText(s).replace(' ซม.', '')).join(', ')} ซม.`).join('<br>')}</p><p>วัสดุ: ${esc(st.material.name)}</p><p class="big">เริ่ม ${baht(minPrice(d))}</p>
-      <button class="btn" data-select="${esc(d.code)}">เลือกขนาดและจำนวน</button>${d.custom ? `<button class="btn line" data-select="${esc(d.code)}" data-mode="custom">ใส่ชื่อร้านบนลายนี้</button>` : ''}</div></div>`);
   }
 
   /* ---------- customizer ---------- */
@@ -458,7 +451,6 @@
     const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
-    if (d.quick) quick(d.quick);
     if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select, d.mode || 'ready'); }
     if (d.add) { const x = byCode(d.add); addItem({ code: x.code, size: defSize(x), qty: firstQty, custom: null }); openCart(); }
     if (d.pick) pick(d.pick, null, false);
@@ -481,7 +473,7 @@
   function route() {
     const ct = location.hash.match(/^#cart=([\w-]+)$/); if (ct) return takeCart(ct[1]);
     const m = location.hash.match(/^#(track|reorder|design)(?:=(.+))?$/); if (!m) return;
-    if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) quick(c); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
+    if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) pick(c, 'ready'); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
   }
 
   drawGrid(); drawCz(); drawSizes(); drawIdeas(); drawContent(); saveCart();
