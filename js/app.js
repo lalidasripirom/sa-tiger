@@ -232,7 +232,7 @@
       <div class="row">${i.custom ? `<button class="lnk" data-edit="${i.id}">${is ? 'ตรวจและยืนยันแบบ' : 'แก้ข้อความ'}</button>` : ''}<button class="lnk" data-del="${i.id}">ลบ</button></div></div></div>`;
     }).join('') + `<form class="code-f" id="codeF"><input id="codeI" value="${esc(code)}" placeholder="โค้ดส่วนลด" aria-label="โค้ดส่วนลด" autocapitalize="characters"><button class="btn line">ใช้โค้ด</button></form>${q.codeError ? `<p class="err">${esc(q.codeError)}</p>` : ''}${totals(q)}
       <div class="stack" style="margin-top:16px"><button class="btn full" id="goCo" ${q.ok && !cart.some(itemIssue) ? '' : 'disabled'}>${viaLine ? 'บันทึกสรุปออเดอร์ แล้วสั่งทาง LINE' : 'ไปชำระเงิน'}</button>${viaLine ? '<p class="fine">ระบบจะบันทึกสรุปออเดอร์เป็นภาพ แล้วพาไปแอดไลน์ร้าน</p>' : ''}<button class="btn line full" data-close>เลือกซื้อต่อ</button></div>`;
-    el.scrollTop = y; bar();
+    el.scrollTop = y; bar(); prepSlip(q)?.catch(() => { });
   }
   const openCart = () => { if (!cartDlg.open) cartDlg.showModal(); drawCart(); };
   $('#cartBody').addEventListener('change', e => {
@@ -258,10 +258,16 @@
   const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/.test(UA); // เบราว์เซอร์ในแอปมักบันทึกไฟล์ไม่ได้
   const FONT_TH = { sans: 'เรียบ', serif: 'เซริฟ', bold: 'หนา' };
   let slipNo = '', slipKey = '';
-  async function lineOrder(btn) {
-    const label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างภาพ…';
-    try {
-      const q = await getQuote(); if (!q || !q.ok || cart.some(itemIssue)) return drawCart();
+  /* เตรียมภาพไว้ตั้งแต่เปิดตะกร้า เพราะ iPhone ยอมเปิดเมนูบันทึกภาพเฉพาะทันทีที่ผู้ใช้แตะ */
+  let slip = null, slipJob = null;
+  const slipId = q => JSON.stringify([clean(), q.codeOk, q.total]);
+  function prepSlip(q) {
+    if (!viaLine || !q.ok || cart.some(itemIssue)) return null;
+    const id = slipId(q); if (slipJob?.id === id) return slipJob.p;
+    const p = makeSlip(q).then(x => { if (slipJob?.id === id) slip = { ...x, id }; return x; }); p.catch(() => { if (slipJob?.id === id) slipJob = null; });
+    slipJob = { id, p }; return p;
+  }
+  async function makeSlip(q) {
       const key = JSON.stringify([clean(), q.codeOk]), now = new Date();
       if (key !== slipKey) { slipKey = key; slipNo = `SA-${[now.getFullYear() % 100, now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('')}-${DB.token().slice(0, 4).toUpperCase()}`; }
       const cv = await SASlip.draw({
@@ -274,34 +280,60 @@
         foot: ['ส่งภาพนี้ให้ร้านทาง LINE พร้อมชื่อ ที่อยู่ และเบอร์โทรสำหรับจัดส่ง', 'ยังไม่ได้ชำระเงิน ภาพนี้ไม่ใช่ใบเสร็จ', ...(st.status.pricesConfirmed ? [] : ['ราคาเป็นราคาตัวอย่าง ร้านจะยืนยันยอดอีกครั้ง'])]
       });
       const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('สร้างภาพไม่สำเร็จ')), 'image/png'));
-      SATrack.track('begin_checkout', { value: q.total, items: cart.map((i, k) => ({ item_id: i.code, price: q.lines[k].total, quantity: 1 })) });
-      cartDlg.close(); showSlip(cv.toDataURL('image/png'), new File([blob], `SA-TIGER-${slipNo}.png`, { type: 'image/png' }));
-    } catch (e) { toast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง'); }
-    finally { btn.disabled = false; btn.textContent = label; }
+      return { src: cv.toDataURL('image/png'), file: new File([blob], `SA-TIGER-${slipNo}.png`, { type: 'image/png' }), no: slipNo, total: q.total };
   }
-  function showSlip(src, file) {
-    const url = st.business.line, qr = url === SA_DEFAULTS.business.line;
-    open(`<h2>ส่งออเดอร์ให้ร้านทาง LINE</h2><div class="slip"><img class="slip-i" src="${src}" alt="ภาพสรุปออเดอร์ ${esc(slipNo)}">
+  function lineOrder(btn, auto = true) {
+    const show = x => { SATrack.track('begin_checkout', { value: x.total, items: cart.map(i => ({ item_id: i.code, quantity: 1 })) }); cartDlg.close(); showSlip(x, auto); };
+    if (slip && cartQ && slip.id === slipId(cartQ)) return show(slip); // พร้อมแล้ว: ทำทันทีในจังหวะแตะ
+    const label = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'กำลังสร้างภาพ…'; }
+    return (async () => {
+      try { const q = await getQuote(), p = q && prepSlip(q); if (!p) return drawCart(); show(await p); }
+      catch { toast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+    })();
+  }
+  /* ลิงก์พกตะกร้าไปเปิดในโทรศัพท์ ข้อมูลอยู่หลัง # จึงไม่ถูกส่งไปที่เซิร์ฟเวอร์ */
+  const cartLink = (q = '') => {
+    const d = cart.map(({ code, size, qty, custom: c }) => c ? [code, size, qty, c.name, c.ig, c.msg, c.font, c.color] : [code, size, qty]);
+    return location.origin + location.pathname + q + '#cart=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([d, code])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  function takeCart(v) {
+    history.replaceState(null, '', location.pathname);
+    try {
+      const [d, dc] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+      const t = (x, n) => String(x ?? '').slice(0, n);
+      const items = d.slice(0, 30).map(([code, size, qty, name, ig, msg, font, color]) => ({ code: t(code, 20), size: t(size, 12), qty: Number(qty), custom: name ? { name: t(name, 100), ig: t(ig, 40), msg: t(msg, 200), font: t(font, 10), color: t(color, 20) } : null, approved: !!name })).filter(i => !SAPrice.line(st, i).error);
+      if (!items.length) throw 0;
+      cart = items.map(i => ({ ...i, id: DB.token().slice(0, 12) })); code = t(dc, 30); saveCart(); lineOrder(null, false);
+    } catch { toast('ลิงก์ออเดอร์ไม่ถูกต้อง'); }
+  }
+  function qrSvg(t) { try { const q = qrcode(0, 'L'); q.addData(t); q.make(); return q.getModuleCount() > 105 ? '' : q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); } catch { return ''; } }
+  function showSlip({ src, file, no }, auto) {
+    const url = st.business.line, qr = url === SA_DEFAULTS.business.line, toPhone = isPhone ? '' : qrSvg(cartLink()), inLine = /Line\//.test(UA);
+    const lineBtn = `<a class="btn full ${isPhone ? 'line' : ''}" id="slL" href="${esc(url)}" target="_blank" rel="noopener">เปิด LINE เพื่อแอดร้าน</a>`;
+    open(`<h2>ส่งออเดอร์ให้ร้านทาง LINE</h2><div class="slip"><figure class="slip-f"><img class="slip-i" src="${src}" alt="ภาพสรุปออเดอร์ ${esc(no)}">${isPhone ? '<figcaption>แตะค้างที่ภาพ แล้วเลือกบันทึกรูปภาพก็ได้</figcaption>' : ''}</figure>
       <div class="stack"><p class="warn" id="slS" role="status"></p>
-      <ol class="slip-o"><li>เก็บภาพสรุปออเดอร์นี้ไว้ในเครื่อง</li><li>แอดไลน์ร้าน</li><li>ส่งภาพในแชต พร้อมชื่อ ที่อยู่ และเบอร์โทร</li></ol>
-      <a class="btn full" id="slL" href="${esc(url)}" target="_blank" rel="noopener">เปิด LINE เพื่อแอดร้าน</a>
-      <button class="btn line full" id="slD">บันทึกภาพอีกครั้ง</button>
-      ${qr ? `<figure class="slip-q"><img src="assets/line-qr.jpg" width="600" height="600" alt="QR code สำหรับแอดไลน์ร้าน SA-TIGER"><figcaption>${isPhone ? 'หรือสแกน QR นี้จากอีกเครื่อง' : 'ใช้โทรศัพท์สแกนเพื่อแอดไลน์ร้าน'}</figcaption></figure>` : ''}</div></div>`);
+      ${isPhone ? `${inLine ? `<a class="btn full" href="${esc(cartLink('?openExternalBrowser=1'))}">เปิดในเบราว์เซอร์เพื่อบันทึกภาพ</a>` : inApp ? '' : '<button class="btn full" id="slD">บันทึกภาพลงโทรศัพท์</button>'}${lineBtn}
+      <ol class="slip-o"><li>บันทึกภาพสรุปออเดอร์</li><li>แอดไลน์ร้าน</li><li>ส่งภาพในแชต พร้อมชื่อ ที่อยู่ และเบอร์โทร</li></ol>`
+      : `<div class="slip-2">${toPhone ? `<figure class="slip-q"><div role="img" aria-label="QR code สำหรับเปิดออเดอร์นี้ในโทรศัพท์">${toPhone}</div><figcaption><b>1. เก็บภาพลงโทรศัพท์</b><br>สแกนแล้วกดบันทึกภาพในโทรศัพท์</figcaption></figure>` : ''}
+      ${qr ? `<figure class="slip-q"><img src="assets/line-qr.jpg" width="600" height="600" alt="QR code สำหรับแอดไลน์ร้าน SA-TIGER"><figcaption><b>${toPhone ? '2. ' : ''}แอดไลน์ร้าน</b><br>แล้วส่งภาพ พร้อมชื่อ ที่อยู่ และเบอร์โทร</figcaption></figure>` : ''}</div>
+      ${lineBtn}<button class="btn line full" id="slD">ดาวน์โหลดภาพลงคอมพิวเตอร์อีกครั้ง</button>`}</div></div>`);
     const say = t => { const e = $('#slS'); if (e) e.textContent = t; }, img = $('.slip-i');
     const go = ms => setTimeout(() => { if (dlg.open && $('.slip-i') === img) location.href = url; }, ms); // ปิดหน้าต่างก่อน = ไม่พาไป
-    const save = async first => {
-      if (inApp) return say('แตะค้างที่ภาพแล้วเลือกบันทึกรูปภาพ จากนั้นกดเปิด LINE');
-      if (isIOS && navigator.canShare?.({ files: [file] })) { // iPhone บันทึกลงแอปรูปภาพได้ผ่านเมนูแชร์เท่านั้น
-        say('เลือก “บันทึกภาพ” ในเมนูที่เปิดขึ้น');
-        try { await navigator.share({ files: [file] }); say('เรียบร้อย กำลังเปิด LINE…'); if (first) go(700); }
-        catch (e) { say(e.name === 'AbortError' ? 'ยังไม่ได้บันทึกภาพ กดบันทึกภาพอีกครั้ง หรือแตะค้างที่ภาพ' : 'กด “บันทึกภาพอีกครั้ง” เพื่อเก็บภาพลงเครื่อง'); }
+    const save = async () => {
+      if (isIOS && navigator.canShare?.({ files: [file] })) { // iPhone บันทึกลงแอปรูปภาพได้ผ่านเมนูนี้เท่านั้น
+        say('แตะ “บันทึกภาพ” (Save Image) ในเมนูที่เปิดขึ้น ภาพจะอยู่ในแอปรูปภาพ');
+        try { await navigator.share({ files: [file] }); say('เรียบร้อย กำลังเปิด LINE…'); go(1200); }
+        catch (e) { say('ยังไม่ได้บันทึกภาพ กด “บันทึกภาพลงโทรศัพท์” แล้วแตะ “บันทึกภาพ” (Save Image)'); }
         return;
       }
       const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-      say(isPhone ? 'บันทึกภาพลงเครื่องแล้ว' + (first ? ' กำลังเปิด LINE…' : '') : 'ดาวน์โหลดภาพแล้ว สแกน QR เพื่อแอดไลน์ แล้วส่งภาพนี้ให้ร้าน');
-      if (isPhone && first) go(1800);
+      if (!isPhone) return say('ภาพถูกดาวน์โหลดลงคอมพิวเตอร์เครื่องนี้ ถ้าต้องการให้อยู่ในโทรศัพท์ ให้สแกน QR ข้อ 1');
+      say(isIOS ? 'ภาพอยู่ในแอปไฟล์ โฟลเดอร์ดาวน์โหลด' : 'บันทึกแล้ว ดูได้ในแกลเลอรี อัลบั้ม Download หรือแอปไฟล์ กำลังเปิด LINE…'); if (!isIOS) go(4000);
     };
-    $('#slD').onclick = () => save(false); save(true);
+    if ($('#slD')) $('#slD').onclick = save;
+    if (inApp) say(inLine ? 'หน้าต่างใน LINE บันทึกภาพเองไม่ได้ กดปุ่มด้านล่างเพื่อเปิดในเบราว์เซอร์ ออเดอร์จะตามไปด้วย' : 'หน้าต่างในแอปนี้บันทึกภาพเองไม่ได้ แตะค้างที่ภาพแล้วเลือกบันทึกรูปภาพ');
+    else if (auto) save(); else say('กด “บันทึกภาพลงโทรศัพท์” เพื่อเก็บภาพสรุปออเดอร์');
   }
 
   /* ---------- checkout ---------- */
@@ -447,6 +479,7 @@
     if (t.closest('#nav')) { $('#nav').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
   });
   function route() {
+    const ct = location.hash.match(/^#cart=([\w-]+)$/); if (ct) return takeCart(ct[1]);
     const m = location.hash.match(/^#(track|reorder|design)(?:=(.+))?$/); if (!m) return;
     if (m[1] === 'design') { const c = decodeURIComponent(m[2] || ''); if (byCode(c)) quick(c); } else m[2] ? loadTrack(decodeURIComponent(m[2]), m[1] === 'reorder') : trackForm();
   }

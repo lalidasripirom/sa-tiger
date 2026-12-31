@@ -33,6 +33,7 @@
   async function draw(o) {
     const cv = document.createElement('canvas'), c = cv.getContext('2d'), ops = [];
     const font = (s, w = 400) => `${w} ${s}px ${SANS}`;
+    await document.fonts.ready;
     await Promise.all([400, 700].flatMap(w => ['ก', 'A'].map(t => document.fonts.load(font(30, w), t))));
     const wrap = (t, f, max) => { c.font = f; const out = ['']; for (const p of words(String(t))) { const n = out.length - 1; if (out[n] && c.measureText(out[n] + p).width > max) out.push(p.trimStart()); else out[n] += p; } return out; };
     const put = (t, x, y, f, al = 'left', col = K) => ops.push(() => { c.font = f; c.textAlign = al; c.fillStyle = col; c.fillText(t, x, y); });
