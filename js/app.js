@@ -30,7 +30,7 @@
 
   /* ---------- dialogs ---------- */
   const dlg = $('#dlg'), cartDlg = $('#cart');
-  const open = html => { $('#dlgBody').innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
+  const open = (html, cls = '') => { dlg.className = cls; $('#dlgBody').innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
   let poll;
   dlg.addEventListener('close', () => { clearInterval(poll); if (/^#(track|reorder)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); });
   [dlg, cartDlg].forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
@@ -54,6 +54,17 @@
       <p class="pr">${isFinite(p) ? `เริ่ม <b>${baht(p)}</b>` : 'ยังไม่ตั้งราคา'}</p>
       <div class="act"><button class="btn" data-add="${esc(d.code)}" ${out || !isFinite(p) ? 'disabled' : ''}>${out ? 'สินค้าหมด' : 'เพิ่มลงตะกร้า'}</button></div></article>`;
     }).join('') || `<div class="empty"><p>${filter === 'fav' ? 'ยังไม่มีลายที่บันทึกไว้ แตะรูปหัวใจบนลายที่ชอบได้เลย' : 'ยังไม่มีลายในคอลเลกชันนี้'}</p><button class="btn line" data-filter="all">ดูลายทั้งหมด</button></div>`;
+  }
+
+  function addReady(d) { addItem({ code: d.code, size: defSize(d), qty: firstQty, custom: null }); openCart(); }
+  /* กดเพิ่มลงตะกร้า: ถามก่อนว่าจะเอาแบบเดิมหรือใส่ชื่อร้าน */
+  function choose(d) {
+    const s = size(defSize(d)), it = { code: d.code, size: s.id, qty: firstQty }, a = SAPrice.line(st, { ...it, custom: null }), b = SAPrice.line(st, { ...it, custom: { name: 'x' } });
+    const card = (attr, c, t, sub, p) => `<button class="pk" ${attr}>${SASticker.render(d, { size: s, store: st, custom: c }).svg}<span><b>${t}</b><small>${sub}</small>${p.error ? '' : `<small>${esc(s.label)} ${num(firstQty)} ดวง <strong>${baht(p.total)}</strong></small>`}</span></button>`;
+    open(`<h2>อยากได้แบบไหน?</h2><div class="pks">
+      ${card(`data-addnow="${esc(d.code)}"`, null, 'สั่งซื้อข้อความตามแบบนี้เลย', 'เพิ่มลงตะกร้าทันที', a)}
+      ${card(`data-select="${esc(d.code)}" data-mode="custom"`, { name: S.name.trim() || 'ชื่อร้านของคุณ', font: S.font }, 'Custom ชื่อร้านฉัน', 'ใส่ชื่อร้าน เลือกสีและตัวอักษรเอง', b)}</div>
+      <p class="fine pk-n">เปลี่ยนรูปทรง ขนาด และจำนวนได้ภายหลังทั้งสองแบบ</p>`, 'mini');
   }
 
   /* ---------- customizer ---------- */
@@ -472,7 +483,8 @@
     if (d.filter) { filter = d.filter; drawGrid(); }
     if (d.fav) { fav.has(d.fav) ? fav.delete(d.fav) : fav.add(d.fav); DB.set(DB.K.fav, [...fav]); drawGrid(); $(`[data-fav="${CSS.escape(d.fav)}"]`)?.focus({ preventScroll: true }); }
     if (d.select) { SATrack.track('view_item', { items: [{ item_id: d.select }] }); S.edit = null; if (d.isize) S.size = d.isize; pick(d.select, d.mode || 'ready'); }
-    if (d.add) { const x = byCode(d.add); addItem({ code: x.code, size: defSize(x), qty: firstQty, custom: null }); openCart(); }
+    if (d.add) { const x = byCode(d.add); x.custom ? choose(x) : addReady(x); }
+    if (d.addnow) { dlg.close(); addReady(byCode(d.addnow)); }
     if (d.pick) pick(d.pick, null, false);
     if (d.view) { S.view = d.view; drawPreview(); }
     if (d.msg) { clearMiss(); S.msg = d.msg; S.approved = false; $('#cMsg').value = d.msg; begin(); drawPreview(); drawOut(); }
